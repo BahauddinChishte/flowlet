@@ -117,7 +117,7 @@ final class AppModel {
     func openSettings(tab: SettingsTab? = nil) {
         if let tab { nav.tab = tab }
         if settingsWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 620),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 656),
                              styleMask: [.titled, .closable, .miniaturizable],
                              backing: .buffered, defer: false)
             w.title = "Flowlet Settings"

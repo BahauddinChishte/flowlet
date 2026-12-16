@@ -69,7 +69,7 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 560, height: 640)
+        .frame(width: 560, height: 656)
     }
 
     private let tabs: [(tab: SettingsTab, title: String, symbol: String)] = [
@@ -87,8 +87,8 @@ struct SettingsView: View {
             }
         }
         .padding(.horizontal, 8)
-        .padding(.top, 6)
-        .padding(.bottom, 7)
+        .padding(.top, 16) // clear of the title bar, which the content otherwise slides under
+        .padding(.bottom, 8)
     }
 
     // MARK: Timer
