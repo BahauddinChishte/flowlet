@@ -45,13 +45,11 @@ struct BlockView: View {
             case .minimal: minimal
             }
         }
-        .overlay {
-            // Hovering reveals pause/play and a ⋯ menu. (The capsule shows them inline instead.)
+        .overlay(alignment: .topTrailing) {
+            // Ring, Pill and Minimal keep their original look: click to pause/play, and on hover just a
+            // small ⋯ menu in the corner. (The capsule shows pause/play and ⋯ inline instead.)
             if hover.hovering && a.style != .capsule {
-                hoverControls
-                    .padding(5)
-                    .background(Color.black.opacity(0.6), in: Capsule())
-                    .transition(.opacity)
+                moreMenu.transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.15), value: hover.hovering)
@@ -217,25 +215,30 @@ struct BlockView: View {
             }
             .buttonStyle(.plain)
             .help(engine.state == .running ? "Pause" : "Start")
-            Menu {
-                Button("Skip to \(engine.phase == .focus ? "Break" : "Focus")", action: actions.skip)
-                Button("Reset", action: actions.reset)
-                Divider()
-                Button("Settings…", action: actions.openSettings)
-                Button("Hide Block", action: actions.hide)
-                Divider()
-                Button("Quit Flowlet") { NSApp.terminate(nil) }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 11, weight: .bold))
-                    .frame(width: 26, height: 26)
-                    .background(Color.white.opacity(0.16), in: Circle())
-                    .foregroundStyle(.white)
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
+            moreMenu
         }
+    }
+
+    /// The ⋯ menu: skip, reset, settings, hide, quit.
+    private var moreMenu: some View {
+        Menu {
+            Button("Skip to \(engine.phase == .focus ? "Break" : "Focus")", action: actions.skip)
+            Button("Reset", action: actions.reset)
+            Divider()
+            Button("Settings…", action: actions.openSettings)
+            Button("Hide Block", action: actions.hide)
+            Divider()
+            Button("Quit Flowlet") { NSApp.terminate(nil) }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 11, weight: .bold))
+                .frame(width: 26, height: 26)
+                .background(Color.white.opacity(0.16), in: Circle())
+                .foregroundStyle(.white)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 
     private func timeText(_ pt: CGFloat) -> some View {
