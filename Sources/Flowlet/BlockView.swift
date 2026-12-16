@@ -24,6 +24,22 @@ struct BlockView: View {
     private var surfaceTint: Color { Color(hex: a.backgroundHex) }
     private var glass: Bool { a.useGlass && Platform.supportsGlass }
     private var tint: Color { Color(hex: engine.phase.isBreak ? a.breakColorHex : a.focusColorHex) }
+    /// Where the ⋯ button sits: on the ring's rim, at the pill's right end, in the minimal card's corner.
+    private var moreAlignment: Alignment {
+        switch a.style {
+        case .pill: return .trailing
+        case .ring, .minimal, .capsule: return .topTrailing
+        }
+    }
+
+    private var morePadding: EdgeInsets {
+        switch a.style {
+        case .ring: return EdgeInsets(top: 4 * s, leading: 0, bottom: 0, trailing: 4 * s)
+        case .pill: return EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 9 * s)
+        case .minimal, .capsule: return EdgeInsets(top: 5 * s, leading: 0, bottom: 0, trailing: 6 * s)
+        }
+    }
+
     private var fillMode: Bool { a.progressStyle == .fill }
     private var size: CGSize { BlockMetrics.contentSize(a.style, scale: a.scale) }
 
@@ -45,11 +61,13 @@ struct BlockView: View {
             case .minimal: minimal
             }
         }
-        .overlay(alignment: .topTrailing) {
+        .overlay(alignment: moreAlignment) {
             // Ring, Pill and Minimal keep their original look: click to pause/play, and on hover just a
-            // small ⋯ menu in the corner. (The capsule shows pause/play and ⋯ inline instead.)
+            // small ⋯ menu placed to suit each shape. (The capsule shows pause/play and ⋯ inline instead.)
             if hover.hovering && a.style != .capsule {
-                moreMenu.transition(.opacity)
+                moreMenu(size: 22)
+                    .padding(morePadding)
+                    .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.15), value: hover.hovering)
@@ -215,12 +233,12 @@ struct BlockView: View {
             }
             .buttonStyle(.plain)
             .help(engine.state == .running ? "Pause" : "Start")
-            moreMenu
+            moreMenu()
         }
     }
 
     /// The ⋯ menu: skip, reset, settings, hide, quit.
-    private var moreMenu: some View {
+    private func moreMenu(size: CGFloat = 26) -> some View {
         Menu {
             Button("Skip to \(engine.phase == .focus ? "Break" : "Focus")", action: actions.skip)
             Button("Reset", action: actions.reset)
@@ -231,8 +249,8 @@ struct BlockView: View {
             Button("Quit Flowlet") { NSApp.terminate(nil) }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 11, weight: .bold))
-                .frame(width: 26, height: 26)
+                .font(.system(size: size * 0.42, weight: .bold))
+                .frame(width: size, height: size)
                 .background(Color.white.opacity(0.16), in: Circle())
                 .foregroundStyle(.white)
         }
