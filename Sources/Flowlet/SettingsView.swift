@@ -16,6 +16,34 @@ private func durationText(_ seconds: Int) -> String {
     return m >= 60 ? "\(m / 60)h \(m % 60)m" : "\(m) min"
 }
 
+/// Compact toolbar-style tab: no focus ring, a quiet highlight for hover and selection.
+private struct SettingsTabButton: View {
+    let title: String
+    let symbol: String
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: symbol).font(.system(size: 14))
+                Text(title).font(.system(size: 10.5, weight: selected ? .semibold : .regular))
+            }
+            .frame(minWidth: 64)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .background(selected ? Color.primary.opacity(0.11) : (hovering ? Color.primary.opacity(0.05) : Color.clear),
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .foregroundStyle(selected ? Color.primary : Color.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false) // no green keyboard-focus box on the first tab
+        .onHover { hovering = $0 }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var settings: SettingsStore
     @ObservedObject var blocker: FocusBlocker
@@ -51,25 +79,16 @@ struct SettingsView: View {
     ]
 
     private var tabBar: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(tabs, id: \.tab) { item in
-                Button { nav.tab = item.tab } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: item.symbol).font(.system(size: 17))
-                        Text(item.title).font(.system(size: 11))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background(nav.tab == item.tab ? Color.accentColor.opacity(0.18) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .foregroundStyle(nav.tab == item.tab ? Color.accentColor : Color.secondary)
-                    .contentShape(Rectangle())
+                SettingsTabButton(title: item.title, symbol: item.symbol, selected: nav.tab == item.tab) {
+                    nav.tab = item.tab
                 }
-                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 8)
+        .padding(.top, 6)
+        .padding(.bottom, 7)
     }
 
     // MARK: Timer
