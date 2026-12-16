@@ -156,7 +156,7 @@ struct BlockView: View {
                 if a.showLabel {
                     Text(engine.phase == .focus ? settings.activePreset.name : engine.phase.title)
                         .font(.system(size: 17 * s, weight: .medium, design: .rounded))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
