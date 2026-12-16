@@ -155,9 +155,10 @@ struct BlockView: View {
                 if a.showTime { timeText(22 * s) }
                 if a.showLabel {
                     Text(engine.phase == .focus ? settings.activePreset.name : engine.phase.title)
-                        .font(.system(size: 13 * s, weight: .medium, design: .rounded))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 17 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
                 if hover.hovering { hoverControls.transition(.opacity) }
