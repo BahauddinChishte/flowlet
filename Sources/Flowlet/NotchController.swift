@@ -42,6 +42,7 @@ final class NotchController {
         let model = self.model
         makeContent = { AnyView(NotchView(engine: engine, settings: settings, blocker: blocker, model: model, actions: actions)) }
         let host = NSHostingView(rootView: AnyView(EmptyView())) // content is attached only while shown
+        host.sizingOptions = []
         self.host = host
         let container = HoverTrackingView()
         host.frame = container.bounds

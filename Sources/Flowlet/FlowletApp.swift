@@ -29,6 +29,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let env = ProcessInfo.processInfo.environment
             if env["FLOWLET_AUTOSTART"] != nil { AppModel.shared.engine.start() }
             if env["FLOWLET_OPEN_SETTINGS"] != nil { AppModel.shared.openSettings() }
+            // Profiling aids: simulate flipping through tabs / dragging the Size slider.
+            if env["FLOWLET_CYCLE_TABS"] != nil {
+                let tabs: [SettingsTab] = [.timer, .sessions, .progress, .blocker, .appearance, .about]
+                var i = 0
+                Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { _ in
+                    Task { @MainActor in i += 1; AppModel.shared.nav.tab = tabs[i % tabs.count] }
+                }
+            }
+            if env["FLOWLET_DRAG_SLIDER"] != nil {
+                var t = 0.0
+                Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { _ in
+                    Task { @MainActor in t += 0.05; AppModel.shared.settings.appearance.scale = 1.0 + 0.2 * sin(t) }
+                }
+            }
         }
     }
 

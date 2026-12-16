@@ -122,7 +122,9 @@ final class AppModel {
                              backing: .buffered, defer: false)
             w.title = "Flowlet Settings"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: SettingsView(settings: settings, blocker: blocker, stats: stats, nav: nav, model: self))
+            let host = NSHostingView(rootView: SettingsView(settings: settings, blocker: blocker, stats: stats, nav: nav, model: self))
+            host.sizingOptions = [] // fixed-size window: don't let SwiftUI re-negotiate the window size every frame
+            w.contentView = host
             w.center()
             settingsWindow = w
         }

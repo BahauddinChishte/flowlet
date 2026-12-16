@@ -45,7 +45,6 @@ struct BlockView: View {
             case .minimal: minimal
             }
         }
-        .animation(.easeInOut(duration: 0.15), value: hover.hovering)
         .environment(\.colorScheme, .dark) // text and materials stay light-on-dark on any background
         .frame(width: size.width, height: size.height)
         .opacity(a.opacity)
@@ -146,6 +145,7 @@ struct BlockView: View {
     private var capsule: some View {
         ZStack {
             progressBackdrop(Capsule())
+            // Resting: icon, time and name sit centred. On hover they glide left while the controls slide in.
             HStack(spacing: 10 * s) {
                 if a.showIcon {
                     IconView(appearance: a, tint: tint, size: 17 * s)
@@ -160,11 +160,19 @@ struct BlockView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
-                Spacer(minLength: 0)
-                if hover.hovering { hoverControls.transition(.opacity) }
             }
-            .padding(.horizontal, 12 * s)
+            .frame(maxWidth: .infinity, alignment: hover.hovering ? .leading : .center)
+            .padding(.leading, 12 * s)
+            .padding(.trailing, hover.hovering ? 76 * s : 12 * s)
+            .overlay(alignment: .trailing) {
+                hoverControls
+                    .padding(.trailing, 12 * s)
+                    .opacity(hover.hovering ? 1 : 0)
+                    .offset(x: hover.hovering ? 0 : 18)
+                    .allowsHitTesting(hover.hovering)
+            }
         }
+        .animation(.spring(response: 0.4, dampingFraction: 0.82), value: hover.hovering)
         .blockSurface(Capsule(), glass: glass, tint: surfaceTint)
         .shadow(color: .black.opacity(glass ? 0.12 : 0.25), radius: 8, y: 3)
     }

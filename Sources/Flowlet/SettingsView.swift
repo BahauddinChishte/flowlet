@@ -25,15 +25,51 @@ struct SettingsView: View {
     @State private var newDomain = ""
 
     var body: some View {
-        TabView(selection: $nav.tab) {
-            timerTab.tabItem { Label("Timer", systemImage: "timer") }.tag(SettingsTab.timer)
-            sessionsTab.tabItem { Label("Sessions", systemImage: "list.bullet.rectangle") }.tag(SettingsTab.sessions)
-            progressTab.tabItem { Label("Progress", systemImage: "chart.bar.fill") }.tag(SettingsTab.progress)
-            blockerTab.tabItem { Label("Blocker", systemImage: "hand.raised") }.tag(SettingsTab.blocker)
-            appearanceTab.tabItem { Label("Appearance", systemImage: "paintpalette") }.tag(SettingsTab.appearance)
-            aboutTab.tabItem { Label("About", systemImage: "info.circle") }.tag(SettingsTab.about)
+        VStack(spacing: 0) {
+            tabBar
+            Divider()
+            // Exactly one page is built at a time. (SwiftUI's TabView re-measures every tab on each update.)
+            Group {
+                switch nav.tab {
+                case .timer: timerTab
+                case .sessions: sessionsTab
+                case .progress: progressTab
+                case .blocker: blockerTab
+                case .appearance: appearanceTab
+                case .about: aboutTab
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 560, height: 640)
+    }
+
+    private let tabs: [(tab: SettingsTab, title: String, symbol: String)] = [
+        (.timer, "Timer", "timer"), (.sessions, "Sessions", "list.bullet.rectangle"),
+        (.progress, "Progress", "chart.bar.fill"), (.blocker, "Blocker", "hand.raised"),
+        (.appearance, "Appearance", "paintpalette"), (.about, "About", "info.circle"),
+    ]
+
+    private var tabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(tabs, id: \.tab) { item in
+                Button { nav.tab = item.tab } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: item.symbol).font(.system(size: 17))
+                        Text(item.title).font(.system(size: 11))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background(nav.tab == item.tab ? Color.accentColor.opacity(0.18) : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .foregroundStyle(nav.tab == item.tab ? Color.accentColor : Color.secondary)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
     }
 
     // MARK: Timer

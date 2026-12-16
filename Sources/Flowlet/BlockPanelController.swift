@@ -55,6 +55,7 @@ final class BlockPanelController {
         let hover = self.hover
         makeContent = { AnyView(BlockView(engine: engine, settings: settings, hover: hover, actions: wired)) }
         let host = NSHostingView(rootView: makeContent!())
+        host.sizingOptions = [] // the panel is sized by us, not by its content
         self.host = host
         host.frame = NSRect(origin: .zero, size: size)
         let container = HoverTrackingView(frame: host.frame)
