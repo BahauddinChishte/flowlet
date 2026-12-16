@@ -24,22 +24,6 @@ struct BlockView: View {
     private var surfaceTint: Color { Color(hex: a.backgroundHex) }
     private var glass: Bool { a.useGlass && Platform.supportsGlass }
     private var tint: Color { Color(hex: engine.phase.isBreak ? a.breakColorHex : a.focusColorHex) }
-    /// Where the ⋯ button sits: on the ring's rim, at the pill's right end, in the minimal card's corner.
-    private var moreAlignment: Alignment {
-        switch a.style {
-        case .pill: return .trailing
-        case .ring, .minimal, .capsule: return .topTrailing
-        }
-    }
-
-    private var morePadding: EdgeInsets {
-        switch a.style {
-        case .ring: return EdgeInsets(top: 4 * s, leading: 0, bottom: 0, trailing: 4 * s)
-        case .pill: return EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 9 * s)
-        case .minimal, .capsule: return EdgeInsets(top: 5 * s, leading: 0, bottom: 0, trailing: 6 * s)
-        }
-    }
-
     private var fillMode: Bool { a.progressStyle == .fill }
     private var size: CGSize { BlockMetrics.contentSize(a.style, scale: a.scale) }
 
@@ -59,15 +43,6 @@ struct BlockView: View {
             case .ring: ring
             case .pill: pill
             case .minimal: minimal
-            }
-        }
-        .overlay(alignment: moreAlignment) {
-            // Ring, Pill and Minimal keep their original look: click to pause/play, and on hover just a
-            // small ⋯ menu placed to suit each shape. (The capsule shows pause/play and ⋯ inline instead.)
-            if hover.hovering && a.style != .capsule {
-                moreMenu(size: 22)
-                    .padding(morePadding)
-                    .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.15), value: hover.hovering)
