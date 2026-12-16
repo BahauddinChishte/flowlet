@@ -117,6 +117,9 @@ struct SettingsView: View {
                 Picker("Style", selection: $settings.appearance.style) {
                     ForEach(BlockStyle.allCases) { Text($0.rawValue).tag($0) }
                 }.pickerStyle(.segmented)
+                Picker("Progress", selection: $settings.appearance.progressStyle) {
+                    ForEach(ProgressStyle.allCases) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented)
                 LabeledContent("Size") {
                     Slider(value: $settings.appearance.scale, in: 0.7...1.8)
                 }

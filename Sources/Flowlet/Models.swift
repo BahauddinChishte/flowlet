@@ -12,14 +12,21 @@ enum NotchLabel: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum ProgressStyle: String, Codable, CaseIterable, Identifiable {
+    case fill = "Fill", border = "Border"
+    var id: String { rawValue }
+}
+
 enum BlockStyle: String, Codable, CaseIterable, Identifiable {
-    case ring = "Ring", pill = "Pill", minimal = "Minimal"
+    case capsule = "Capsule", ring = "Ring", pill = "Pill", minimal = "Minimal"
     var id: String { rawValue }
 }
 
 /// Everything the user can customise about the floating block.
 struct Appearance: Codable, Equatable {
-    var style: BlockStyle = .ring
+    var style: BlockStyle = .capsule
+    /// Fill = the card fills with the progress color as time passes; Border = an outline completes.
+    var progressStyle: ProgressStyle = .fill
     var iconKind: IconKind = .symbol
     var symbolName = "brain.head.profile"
     var emoji = "🎯"
@@ -48,6 +55,7 @@ struct Appearance: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Appearance()
         style = try c.decodeIfPresent(BlockStyle.self, forKey: .style) ?? d.style
+        progressStyle = try c.decodeIfPresent(ProgressStyle.self, forKey: .progressStyle) ?? d.progressStyle
         iconKind = try c.decodeIfPresent(IconKind.self, forKey: .iconKind) ?? d.iconKind
         symbolName = try c.decodeIfPresent(String.self, forKey: .symbolName) ?? d.symbolName
         emoji = try c.decodeIfPresent(String.self, forKey: .emoji) ?? d.emoji
@@ -98,6 +106,7 @@ enum BlockMetrics {
     static func contentSize(_ style: BlockStyle, scale: Double) -> CGSize {
         let base: CGSize
         switch style {
+        case .capsule: base = CGSize(width: 290, height: 52)
         case .ring: base = CGSize(width: 112, height: 112)
         case .pill: base = CGSize(width: 172, height: 56)
         case .minimal: base = CGSize(width: 156, height: 64)

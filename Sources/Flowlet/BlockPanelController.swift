@@ -28,7 +28,13 @@ final class FloatingPanel: NSPanel {
 }
 
 @MainActor
+final class HoverModel: ObservableObject {
+    @Published var hovering = false
+}
+
+@MainActor
 final class BlockPanelController {
+    private let hover = HoverModel()
     private let panel: FloatingPanel
     private let settings: SettingsStore
     private var cancellables = Set<AnyCancellable>()
@@ -46,11 +52,16 @@ final class BlockPanelController {
         wired.dragMoved = { [weak self] in self?.dragMoved() }
         wired.dragEnded = { [weak self] in self?.dragEnded() }
 
-        makeContent = { AnyView(BlockView(engine: engine, settings: settings, actions: wired)) }
+        let hover = self.hover
+        makeContent = { AnyView(BlockView(engine: engine, settings: settings, hover: hover, actions: wired)) }
         let host = NSHostingView(rootView: makeContent!())
         self.host = host
         host.frame = NSRect(origin: .zero, size: size)
-        panel.contentView = host
+        let container = HoverTrackingView(frame: host.frame)
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        container.onHover = { [weak self] inside in self?.hover.hovering = inside }
+        panel.contentView = container
 
         panel.setFrameOrigin(restoredOrigin(for: size))
 
@@ -97,6 +108,7 @@ final class BlockPanelController {
                 // Only order out if it wasn't re-shown mid-fade.
                 if let self, self.panel.alphaValue == 0 {
                     self.panel.orderOut(nil)
+                    self.hover.hovering = false
                     self.host?.rootView = AnyView(EmptyView()) // a hidden block shouldn't keep re-rendering
                 }
             })
@@ -160,6 +172,7 @@ final class BlockPanelController {
 
     private func defaultOrigin(for size: CGSize) -> NSPoint {
         let area = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        return NSPoint(x: area.maxX - size.width - 12, y: area.maxY - size.height - 12)
+        // Bottom centre, just above the Dock, with the pill (not its transparent margin) 12pt off the edge.
+        return NSPoint(x: area.midX - size.width / 2, y: area.minY + 12 - BlockMetrics.margin)
     }
 }
