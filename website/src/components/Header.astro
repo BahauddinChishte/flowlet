@@ -1,0 +1,24 @@
+---
+import { links } from '../config';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const path = Astro.url.pathname;
+---
+<header class="nav wrap">
+  <a class="brand" href={base}><img src={`${base}icon.png`} alt="" width="28" height="28" />Flowlet</a>
+  <nav aria-label="Main">
+    <a href={`${base}features/`} aria-current={path.includes('/features') ? 'page' : undefined}>Features</a>
+    <a href={`${base}#how`}>How it works</a>
+    <a href={`${base}#install`}>Install</a>
+    <a class="gh" href={links.source}>GitHub</a>
+  </nav>
+</header>
+
+<style>
+  .nav { display: flex; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
+  .brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 600; font-size: 1.1rem; text-decoration: none; }
+  .brand img { border-radius: 7px; }
+  nav { display: flex; gap: 1.75rem; font-size: 0.98rem; }
+  nav a { text-decoration: none; color: var(--ink-soft); }
+  nav a:hover, nav a[aria-current='page'] { color: var(--ink); }
+  @media (max-width: 40rem) { nav { gap: 1.25rem; } nav a:not(:first-child):not(.gh) { display: none; } }
+</style>

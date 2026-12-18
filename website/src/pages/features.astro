@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Closing from '../components/Closing.astro';
+import { featureGroups } from '../data/features';
+import { links } from '../config';
+
+const count = featureGroups.reduce((n, g) => n + g.items.length, 0);
+---
+<Base
+  title="Features: Flowlet, the focus timer that starts itself"
+  description="Every Flowlet feature: auto-start from your AI tools, a site and app blocker that pausing can't undo, strict mode, session types, a notch timer, ambient sound and private progress tracking."
+>
+  <Header />
+  <main>
+    <section class="intro wrap">
+      <h1>Everything Flowlet does.</h1>
+      <p class="lede">{count} features, all free, all on your Mac. Most people turn on two of them and forget the rest exist, which is the point.</p>
+      <div class="actions">
+        <a class="button primary" href={links.download}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+          Download for Mac
+        </a>
+      </div>
+    </section>
+
+    <div class="layout wrap">
+      <nav class="toc" aria-label="Feature groups">
+        <ul>
+          {featureGroups.map((g) => <li><a href={`#${g.id}`}>{g.name}</a></li>)}
+        </ul>
+      </nav>
+
+      <div class="groups">
+        {featureGroups.map((g) => (
+          <section id={g.id} class="group" aria-labelledby={`${g.id}-title`}>
+            <h2 id={`${g.id}-title`}>{g.name}</h2>
+            <p class="summary">{g.summary}</p>
+            <dl>
+              {g.items.map((f) => (
+                <div class="item">
+                  <dt>{f.title}</dt>
+                  <dd>{f.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    </div>
+
+    <Closing />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .intro { padding-top: clamp(3rem, 8vw, 5.5rem); padding-bottom: clamp(3rem, 6vw, 4.5rem); }
+  .intro .lede { margin-top: 1.25rem; }
+  .actions { margin-top: 2rem; }
+
+  .layout { display: grid; gap: 2rem; padding-bottom: clamp(5rem, 10vw, 8rem); }
+  @media (min-width: 60rem) { .layout { grid-template-columns: 13rem minmax(0, 1fr); gap: 4rem; } }
+
+  .toc ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+  .toc a { text-decoration: none; color: var(--ink-soft); }
+  .toc a:hover { color: var(--ink); }
+  @media (min-width: 60rem) {
+    .toc { position: sticky; top: 2rem; align-self: start; }
+    .toc ul { flex-direction: column; gap: 0.6rem; padding-left: 1rem; border-left: 1.5px solid var(--line); }
+  }
+
+  .groups { display: grid; gap: clamp(4rem, 8vw, 6rem); }
+  .group { scroll-margin-top: 2rem; }
+  .summary { margin-top: 0.75rem; color: var(--ink-soft); font-size: 1.2rem; max-width: var(--measure); }
+  dl { margin: 2rem 0 0; border-top: 1.5px solid var(--ink); }
+  .item { display: grid; gap: 0.4rem; padding-block: 1.25rem; border-bottom: 1px solid var(--line); }
+  @media (min-width: 48rem) { .item { grid-template-columns: 2fr 3fr; gap: 2.5rem; } }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--ink-soft); max-width: var(--measure); }
+</style>

@@ -1,0 +1,155 @@
+---
+// Social posters. Slides 1–6 are a 1080×1350 carousel that tells one story; "og" is the 1200×630 link preview.
+import { links } from '../config';
+
+interface Props { slide: string }
+const { slide } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const icon = `${base}icon.png`;
+const total = 6;
+const n = Number(slide);
+const dark = slide !== 'og' && n >= 3;
+const where = links.source.replace(/^https?:\/\//, '');
+---
+<div class:list={['poster', slide === 'og' ? 'og' : 'slide', { dark }]} data-slide={slide}>
+  {slide === '1' && (
+    <div class="body">
+      <h1 class="hook">You opened Claude to learn.<br />You ended up on Instagram.</h1>
+      <p class="sub">Here’s how to make sure that never costs you another morning.</p>
+    </div>
+  )}
+
+  {slide === '2' && (
+    <div class="body">
+      <h2>It’s not willpower.<br />It’s timing.</h2>
+      <ol class="timeline">
+        <li><time>9:02</time>Open Claude to learn React.</li>
+        <li><time>9:06</time>Hit an error. Quick look at Instagram.</li>
+        <li class="bad"><time>9:41</time>Still scrolling.</li>
+      </ol>
+      <p class="sub">The decision to drift happens right when the work gets hard. That’s the worst moment to make it.</p>
+    </div>
+  )}
+
+  {slide === '3' && (
+    <div class="body">
+      <div class="stage"><span class="notch"><img src={icon} alt="" />Focus started<b>25:00</b></span></div>
+      <h2>It starts itself.</h2>
+      <p class="sub">Open Claude, ChatGPT or Gemini and Flowlet starts a focus session. No Start button to forget.</p>
+    </div>
+  )}
+
+  {slide === '4' && (
+    <div class="body">
+      <div class="stage">
+        <div class="card">
+          <p class="c-title">instagram.com is blocked</p>
+          <p class="c-time">18:42 <small>left</small></p>
+          <div class="c-track"><i></i></div>
+          <p class="c-quote">“To be everywhere is to be nowhere.”<small>Seneca</small></p>
+        </div>
+      </div>
+      <h2>The feeds go quiet.</h2>
+      <p class="sub">Instagram and Facebook stay blocked until the session ends. Pausing doesn’t unblock them.</p>
+    </div>
+  )}
+
+  {slide === '5' && (
+    <div class="body">
+      <div class="stage">
+        <div class="dialog"><b>Stay in flow?</b><span>You’re 7 min in, 18 min to go.</span><div class="d-buttons"><span class="keep">Keep Focusing</span><span class="leave">End Session (12)</span></div></div>
+      </div>
+      <h2>Quitting costs 15 seconds.</h2>
+      <p class="sub">Long enough to change your mind. Force quit it and it comes straight back.</p>
+    </div>
+  )}
+
+  {slide === '6' && (
+    <div class="body cta">
+      <img class="big-icon" src={icon} alt="" />
+      <h2>Flowlet</h2>
+      <p class="sub">The focus timer that starts itself. Free for Mac, open source, no account.</p>
+      <span class="get">Get it at {where}</span>
+    </div>
+  )}
+
+  {slide === 'og' && (
+    <div class="og-body">
+      <div>
+        <p class="og-brand"><img src={icon} alt="" />Flowlet for Mac</p>
+        <h1 class="og-hook">You opened Claude to learn. You ended up on Instagram.</h1>
+        <p class="og-sub">The free focus timer that starts itself and keeps the feeds closed.</p>
+      </div>
+      <span class="notch og-notch"><img src={icon} alt="" />Focus started<b>25:00</b></span>
+    </div>
+  )}
+
+  {slide !== 'og' && (
+    <footer class="foot">
+      <span class="brand"><img src={icon} alt="" />Flowlet</span>
+      <span>{n} / {total}</span>
+    </footer>
+  )}
+</div>
+
+<style>
+  .poster {
+    position: relative; overflow: hidden; flex: none;
+    font-family: var(--sans); color: var(--ink); background: var(--paper);
+  }
+  .slide { width: 1080px; height: 1350px; padding: 96px 96px 72px; display: flex; flex-direction: column; }
+  .og { width: 1200px; height: 630px; padding: 72px 80px; }
+  .dark { color: var(--night-text); background: radial-gradient(90% 60% at 30% 0%, #352a84 0%, transparent 65%), var(--night); }
+
+  .body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 40px; }
+  h1, h2 { font-family: var(--serif); font-weight: 450; letter-spacing: -0.025em; }
+  .hook { font-size: 116px; line-height: 1.02; }
+  h2 { font-size: 92px; line-height: 1.04; }
+  .sub { font-size: 38px; line-height: 1.4; color: var(--ink-soft); max-width: 24ch; }
+  .dark .sub { color: var(--night-soft); }
+
+  .timeline { list-style: none; padding: 36px 44px; margin: 0; display: grid; gap: 22px; border-radius: 28px; box-shadow: inset 0 0 0 3px var(--line); font-size: 36px; color: var(--ink-soft); }
+  .timeline li { display: grid; grid-template-columns: 110px 1fr; }
+  .timeline time { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .timeline .bad { color: var(--ink); font-weight: 600; }
+
+  .stage { min-height: 440px; padding: 56px; display: grid; place-items: center; border-radius: 36px; background: #ffffff08; box-shadow: inset 0 0 0 2px #ffffff12; }
+  .notch { display: inline-flex; align-items: center; gap: 18px; padding: 22px 36px; border-radius: 999px; background: #000; color: #fff; font-size: 38px; font-weight: 500; }
+  .notch img { width: 44px; height: 44px; border-radius: 10px; }
+  .notch b { font-weight: 600; color: var(--night-soft); font-variant-numeric: tabular-nums; margin-left: 8px; }
+
+  .card { width: 680px; background: #fff; color: var(--ink); border-radius: 28px; padding: 40px 48px; box-shadow: 0 30px 60px -20px #000; }
+  .c-title { font-size: 34px; font-weight: 600; }
+  .c-time { font-size: 80px; font-weight: 600; letter-spacing: -0.02em; margin-top: 14px; font-variant-numeric: tabular-nums; }
+  .c-time small { font-size: 28px; font-weight: 400; color: #5f6368; }
+  .c-track { height: 10px; border-radius: 5px; background: #ececf3; margin-top: 14px; overflow: hidden; }
+  .c-track i { display: block; width: 26%; height: 100%; background: var(--violet); }
+  .c-quote { margin-top: 32px; padding-top: 28px; border-top: 2px solid #ececf3; font: italic 34px/1.35 var(--serif); }
+  .c-quote small { display: block; font: 24px var(--sans); color: #5f6368; margin-top: 8px; }
+
+  .dialog { width: 640px; display: grid; gap: 14px; padding: 40px; border-radius: 28px; background: var(--night-raised); box-shadow: inset 0 0 0 2px #ffffff1a, 0 30px 60px -20px #000; font-size: 30px; }
+  .dialog b { font-size: 36px; }
+  .dialog span { color: var(--night-soft); }
+  .d-buttons { display: flex; gap: 16px; margin-top: 18px; }
+  .d-buttons span { padding: 14px 26px; border-radius: 16px; font-size: 28px; }
+  .d-buttons .keep { background: var(--glow); color: #fff; }
+  .d-buttons .leave { background: #ffffff14; }
+
+  .cta { align-items: flex-start; }
+  .big-icon { width: 200px; height: 200px; border-radius: 44px; box-shadow: 0 30px 60px -20px #000; }
+  .cta h2 { font-size: 128px; }
+  .get { margin-top: 8px; padding: 24px 40px; max-width: 100%; overflow-wrap: anywhere; border-radius: 999px; background: var(--glow); color: #fff; font-size: 34px; font-weight: 600; }
+
+  .foot { display: flex; justify-content: space-between; align-items: center; font-size: 28px; color: var(--ink-soft); }
+  .dark .foot { color: var(--night-soft); }
+  .brand { display: inline-flex; align-items: center; gap: 14px; font-weight: 600; color: inherit; }
+  .brand img { width: 44px; height: 44px; border-radius: 10px; }
+
+  .og-body { height: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 40px; }
+  .og-brand { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; }
+  .og-brand img { width: 44px; height: 44px; border-radius: 10px; }
+  .og-hook { font-size: 64px; line-height: 1.05; margin-top: 28px; max-width: 13ch; }
+  .og-sub { font-size: 26px; color: var(--ink-soft); margin-top: 24px; max-width: 30ch; line-height: 1.4; }
+  .og-notch { font-size: 28px; padding: 18px 28px; }
+  .og-notch img { width: 34px; height: 34px; }
+</style>

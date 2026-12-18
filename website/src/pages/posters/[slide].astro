@@ -1,0 +1,16 @@
+---
+// One poster per page at its exact size, for exporting to PNG (see scripts/export-posters.mjs).
+import Base from '../../layouts/Base.astro';
+import Poster from '../../components/Poster.astro';
+
+export function getStaticPaths() {
+  return ['1', '2', '3', '4', '5', '6', 'og'].map((slide) => ({ params: { slide } }));
+}
+const { slide } = Astro.params;
+---
+<Base title={`Flowlet poster ${slide}`} description="Flowlet social poster">
+  <Poster slide={slide!} />
+</Base>
+<style is:global>
+  body { background: #000; }
+</style>

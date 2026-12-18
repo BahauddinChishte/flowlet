@@ -1,0 +1,260 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroDemo from '../components/HeroDemo.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Closing from '../components/Closing.astro';
+import { topFeatures as features } from '../data/features';
+import { links } from '../config';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+const faq = [
+  { q: 'Is it really free?', a: 'Yes. Flowlet is open source under the MIT license. There is no paid tier, no trial and no account.' },
+  { q: 'Why does macOS warn me the first time I open it?', a: 'Flowlet isn’t notarized by Apple yet, which costs $99 a year. Open System Settings, go to Privacy & Security and click Open Anyway. You only do this once. If you’d rather not, build it from source in one command; apps you build yourself never show the warning.' },
+  { q: 'Which browsers does the blocker work in?', a: 'Safari, Chrome, Brave, Edge, Arc and Vivaldi. macOS asks once per browser whether Flowlet may see the current tab. Firefox doesn’t allow this yet.' },
+  { q: 'What if I genuinely need Facebook for a class group?', a: 'Use an allowed pass. You get three 15-minute passes a day by default, and you can change both numbers when you’re not in a session.' },
+  { q: 'Can I still quit?', a: 'Always. During a focus session, quitting asks you to wait 15 seconds and confirm that you’re ending early. Outside a session, Flowlet quits like any other app. You can also switch strict mode off.' },
+  { q: 'Does Flowlet send anything anywhere?', a: 'No. Settings and history live in your user folder. There are no servers, analytics or crash reporters. The source is there to check.' },
+  { q: 'Windows or Linux?', a: 'Not yet. Flowlet is built for the Mac first. A cross-platform version is being planned.' },
+];
+---
+<Base
+  title="Flowlet: focus that starts itself, for Mac"
+  description="Flowlet starts a focus session when you open Claude, ChatGPT or Gemini, blocks the feeds while it runs, and makes quitting slow enough that you don't. Free and open source for macOS."
+>
+  <Header />
+
+  <main>
+    <section class="hero wrap">
+      <h1>You opened Claude to learn.<br />You ended up on Instagram.</h1>
+      <p class="lede">Flowlet starts a focus session the moment you open your AI tools, blocks the feeds while it runs, and makes quitting slow enough that you don’t.</p>
+      <div class="actions">
+        <a class="button primary" href={links.download}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+          Download for Mac
+        </a>
+        <a class="button quiet" href={links.source}>Read the source</a>
+      </div>
+      <p class="fine">Free and open source. No account. Needs macOS 13 or later.</p>
+      <div class="hero-demo"><HeroDemo /></div>
+    </section>
+
+    <section class="problem wrap" aria-labelledby="problem-title">
+      <div class="problem-text">
+        <h2 id="problem-title">It isn’t a willpower problem. It’s a timing problem.</h2>
+        <p>Most focus apps wait for you to press Start, then trust you not to press Quit. Both decisions land at the worst moment: right after you hit an error you don’t understand.</p>
+        <p>Flowlet makes those decisions earlier, while you’re still the person who sat down to build something.</p>
+      </div>
+      <div class="timelines">
+        <ol class="timeline before" aria-label="A morning without Flowlet">
+          <li><time>9:02</time>Open Claude to learn React hooks.</li>
+          <li><time>9:06</time>Stuck on an error. A quick look at Instagram.</li>
+          <li><time>9:41</time>Still scrolling. The error is still waiting in the other tab.</li>
+        </ol>
+        <ol class="timeline after" aria-label="The same morning with Flowlet">
+          <li><time>9:02</time>Open Claude. A 25-minute session starts on its own.</li>
+          <li><time>9:06</time>Type instagram.com. A quote and a countdown come up instead.</li>
+          <li><time>9:27</time>Error fixed, session done. Now the break is yours.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <h2 id="how-title">Three things happen without you.</h2>
+        <ol class="steps">
+          <li>
+            <div class="shot"><span class="pill notch-pill"><img src={`${base}icon.png`} alt="" width="14" height="14" />Focus started <span class="num">25:00</span></span></div>
+            <h3>It starts itself</h3>
+            <p>Open Claude, ChatGPT or Gemini, in the app or the browser, and a session begins. Add any other app or site that means work to you.</p>
+          </li>
+          <li>
+            <div class="shot"><span class="pill blocked-pill">instagram.com is blocked <span class="num">18:42 left</span></span></div>
+            <h3>The feeds go quiet</h3>
+            <p>Instagram and Facebook are blocked by default; add anything else. Pausing doesn’t unblock them. Only a finished session or an allowed pass does.</p>
+          </li>
+          <li>
+            <div class="shot"><span class="dialog"><b>Stay in flow?</b><span class="dialog-buttons"><span class="keep">Keep Focusing</span><span class="leave">End Session (12)</span></span></span></div>
+            <h3>Leaving costs 15 seconds</h3>
+            <p>Quit, skip or reset mid-session and Flowlet asks you to wait, then confirm. Force quit it and it comes straight back, with your session intact.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="features wrap" aria-labelledby="features-title">
+      <h2 id="features-title">And everything a good timer should be.</h2>
+      <dl>
+        {features.map((f) => (
+          <div class="feature">
+            <dt><h3>{f.title}</h3></dt>
+            <dd>{f.body}</dd>
+          </div>
+        ))}
+      </dl>
+      <a class="more" href={`${base}features/`}>See every feature</a>
+    </section>
+
+    <section class="proof wrap" aria-labelledby="proof-title">
+      <h2 id="proof-title">Measured, not promised.</h2>
+      <ul class="facts">
+        <li><strong>~1%</strong><span>of one CPU core while a session runs</span></li>
+        <li><strong>~24 MB</strong><span>of memory, idle or running</span></li>
+        <li><strong>0</strong><span>accounts, servers or analytics</span></li>
+        <li><strong>MIT</strong><span>licensed, so every line is yours to read</span></li>
+      </ul>
+      <p class="fine">Measured with Activity Monitor and <code>top</code> on an Apple silicon MacBook.</p>
+    </section>
+
+    <section class="quote" aria-label="Quote">
+      <blockquote class="wrap">
+        <p>“It is not that we have a short time to live, but that we waste a lot of it.”</p>
+        <footer>Seneca, On the Shortness of Life</footer>
+      </blockquote>
+    </section>
+
+    <section id="install" class="install wrap" aria-labelledby="install-title">
+      <div>
+        <h2 id="install-title">Set up in two minutes.</h2>
+        <p class="lede">Do it once. After that, your sessions start themselves.</p>
+      </div>
+      <ol class="install-steps">
+        <li><h3>Download Flowlet</h3><p>Get the latest release from GitHub and drag Flowlet into Applications.</p></li>
+        <li><h3>Open it once</h3><p>macOS will say it can’t check the developer. Open System Settings, then Privacy & Security, and click Open Anyway.</p></li>
+        <li><h3>Turn on two switches</h3><p>In Settings, under Blocker: <em>Open Flowlet when I log in</em> and <em>Start a focus session when I open these apps or sites</em>.</p></li>
+      </ol>
+      <div class="source">
+        <h3>Prefer to build it yourself?</h3>
+        <pre><code>git clone {links.source}.git
+cd flowlet && ./scripts/install.sh</code></pre>
+        <p>Needs the Xcode command line tools. Apps you build on your own Mac open without any warning.</p>
+      </div>
+    </section>
+
+    <section id="faq" class="faq wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <div class="faq-list">
+        {faq.map((item) => (
+          <details>
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <Closing />
+  </main>
+
+  <Footer />
+</Base>
+
+<style>
+  /* Hero */
+  .hero { padding-top: clamp(3rem, 9vw, 6.5rem); }
+  .hero h1 { max-width: 15em; }
+  .hero .lede { margin-top: 1.5rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+  .fine { margin-top: 1rem; font-size: 0.95rem; color: var(--ink-soft); }
+  .hero-demo { margin-top: clamp(3rem, 7vw, 5rem); }
+
+  /* Problem */
+  .problem {
+    display: grid; gap: 3rem; padding-block: clamp(5rem, 11vw, 8.5rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 56rem) { .problem { grid-template-columns: 5fr 6fr; gap: 5rem; } }
+  .problem-text { display: grid; gap: 1.25rem; align-content: start; }
+  .problem-text p { color: var(--ink-soft); max-width: var(--measure); }
+  .timelines { display: grid; gap: 1rem; }
+  .timeline { list-style: none; padding: 1.5rem 1.75rem; border-radius: 16px; display: grid; gap: 0.9rem; }
+  .timeline li { display: grid; grid-template-columns: 3.25rem 1fr; gap: 0.75rem; }
+  .timeline time { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .timeline.before { box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink-soft); }
+  .timeline.before li:last-child { color: var(--ink); }
+  .timeline.after { background: var(--night); color: var(--night-text); }
+  .timeline.after time { color: #b3a9ff; }
+
+  /* How it works */
+  .how { background: var(--paper-deep); padding-block: clamp(5rem, 10vw, 8rem); }
+  .steps { list-style: none; padding: 0; margin-top: 3rem; display: grid; gap: 2.5rem; counter-reset: step; }
+  @media (min-width: 56rem) { .steps { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
+  .steps li { counter-increment: step; display: grid; gap: 0.75rem; align-content: start; }
+  .steps h3::before { content: counter(step) '. '; color: var(--violet); }
+  .steps p { color: var(--ink-soft); font-size: 1.05rem; }
+  .shot {
+    height: 9.5rem; border-radius: 14px; margin-bottom: 0.75rem;
+    background: radial-gradient(80% 90% at 30% 0%, #3b2f8f, transparent 70%), var(--night);
+    display: grid; place-items: center; padding: 1rem; color: var(--night-text);
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1rem;
+    border-radius: 999px; background: #000; font-size: 0.95rem; font-weight: 500;
+  }
+  .pill img { border-radius: 4px; }
+  .num { font-variant-numeric: tabular-nums; color: var(--night-soft); }
+  .blocked-pill { background: #fff; color: var(--ink); box-shadow: 0 10px 30px -10px #000; }
+  .blocked-pill .num { color: var(--violet); font-weight: 600; }
+  .dialog {
+    display: grid; gap: 0.8rem; padding: 0.9rem 1rem; border-radius: 12px; font-size: 0.9rem;
+    background: var(--night-raised); box-shadow: inset 0 0 0 1px #ffffff1a, 0 12px 30px -10px #000;
+  }
+  .dialog-buttons { display: flex; gap: 0.5rem; }
+  .dialog-buttons span { padding: 0.35rem 0.8rem; border-radius: 7px; font-size: 0.85rem; }
+  .keep { background: var(--glow); color: #fff; }
+  .leave { background: #ffffff12; color: var(--night-soft); }
+
+  /* Features */
+  .features { padding-block: clamp(5rem, 10vw, 8rem); }
+  .features dl { margin-top: 2.5rem; border-top: 1.5px solid var(--ink); }
+  .feature {
+    display: grid; gap: 0.5rem; padding-block: 1.5rem; border-bottom: 1px solid var(--line);
+  }
+  @media (min-width: 48rem) { .feature { grid-template-columns: 2fr 3fr; gap: 3rem; } }
+  .more { display: inline-block; margin-top: 1.75rem; font-weight: 600; color: var(--violet); text-underline-offset: 0.2em; }
+  .feature dd { margin: 0; color: var(--ink-soft); max-width: var(--measure); }
+
+  /* Proof */
+  .proof { padding-bottom: clamp(5rem, 10vw, 8rem); }
+  .facts { list-style: none; padding: 0; margin-top: 2.5rem; display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .facts li { display: grid; gap: 0.35rem; }
+  .facts strong { font: 450 clamp(2.5rem, 5vw, 3.5rem)/1 var(--serif); letter-spacing: -0.02em; }
+  .facts span { color: var(--ink-soft); }
+  .proof .fine { margin-top: 2rem; }
+  code { font-size: 0.92em; }
+
+  /* Quote */
+  .quote { background: var(--night); color: var(--night-text); padding-block: clamp(5rem, 11vw, 8.5rem); }
+  .quote p { font: italic 400 clamp(1.9rem, 4.2vw, 3.25rem)/1.18 var(--serif); letter-spacing: -0.015em; max-width: 22em; text-wrap: balance; }
+  .quote footer { margin-top: 1.5rem; color: var(--night-soft); }
+
+  /* Install */
+  .install { padding-block: clamp(5rem, 10vw, 8rem); display: grid; gap: 3rem; }
+  .install .lede { margin-top: 1rem; }
+  .install-steps { list-style: none; padding: 0; display: grid; gap: 2rem; counter-reset: s; }
+  @media (min-width: 56rem) { .install-steps { grid-template-columns: repeat(3, 1fr); } }
+  .install-steps li { counter-increment: s; display: grid; gap: 0.5rem; align-content: start; padding-top: 1.25rem; border-top: 1.5px solid var(--ink); }
+  .install-steps h3::before { content: counter(s) '. '; color: var(--violet); }
+  .install-steps p { color: var(--ink-soft); font-size: 1.05rem; }
+  .source { display: grid; gap: 0.75rem; max-width: 40rem; }
+  .source pre {
+    margin: 0; padding: 1rem 1.25rem; border-radius: 12px; overflow-x: auto;
+    background: var(--night); color: var(--night-text); font-size: 0.92rem; line-height: 1.6;
+  }
+  .source p { color: var(--ink-soft); font-size: 1rem; }
+
+  /* FAQ */
+  .faq { padding-bottom: clamp(5rem, 10vw, 8rem); display: grid; gap: 2rem; }
+  @media (min-width: 56rem) { .faq { grid-template-columns: 2fr 3fr; gap: 5rem; } }
+  .faq-list { border-top: 1.5px solid var(--ink); }
+  details { border-bottom: 1px solid var(--line); }
+  summary {
+    cursor: pointer; list-style: none; padding: 1.15rem 2rem 1.15rem 0; position: relative; font-weight: 600;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; position: absolute; right: 0.25rem; top: 1rem; font-weight: 400; font-size: 1.4rem; color: var(--ink-soft); }
+  details[open] summary::after { content: '−'; }
+  details p { padding-bottom: 1.25rem; color: var(--ink-soft); max-width: var(--measure); }
+
+</style>

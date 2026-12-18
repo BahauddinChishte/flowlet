@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import Poster from '../../components/Poster.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title="Posters: Flowlet" description="Share Flowlet: a six-slide carousel and a link preview, free to post.">
+  <Header />
+  <main class="wrap">
+    <h1>Posters</h1>
+    <p class="lede">A six-slide carousel for Instagram, LinkedIn or X, and the card people see when they share the link. Post them anywhere.</p>
+    <div class="row">
+      {['1', '2', '3', '4', '5', '6'].map((s) => (
+        <a class="thumb" href={`${base}posters/${s}/`} aria-label={`Slide ${s}, full size`}><Poster slide={s} /></a>
+      ))}
+    </div>
+    <h2>Link preview</h2>
+    <a class="thumb og" href={`${base}posters/og/`} aria-label="Link preview, full size"><Poster slide="og" /></a>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  main { padding-block: clamp(3rem, 7vw, 5rem); }
+  .lede { margin-top: 1rem; }
+  h2 { margin-top: 4rem; font-size: 2rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 2.5rem; }
+  .thumb { display: block; text-decoration: none; color: inherit; flex: none; zoom: 0.3; border-radius: 40px; overflow: hidden; box-shadow: 0 0 0 4px var(--line); }
+  .og { margin-top: 1.5rem; zoom: 0.5; border-radius: 24px; }
+</style>

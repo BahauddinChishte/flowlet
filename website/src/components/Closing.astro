@@ -1,0 +1,24 @@
+---
+import { links } from '../config';
+---
+<section class="closing" aria-labelledby="closing-title">
+  <div class="wrap">
+    <h2 id="closing-title">Your next session can start itself.</h2>
+    <p>If you sit down to build and keep ending up in a feed, download Flowlet now. Setup takes two minutes, and tomorrow morning you won’t have to remember a thing.</p>
+    <a class="button primary" href={links.download}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+      Download for Mac
+    </a>
+    <p class="fine">Free and open source. Needs macOS 13 or later.</p>
+  </div>
+</section>
+
+<style>
+  .closing { background: var(--night); color: var(--night-text); padding-block: clamp(5rem, 11vw, 8rem); }
+  .wrap { display: grid; gap: 1.5rem; justify-items: start; }
+  p { color: var(--night-soft); font-size: 1.2rem; max-width: var(--measure); }
+  .fine { font-size: 0.95rem; }
+  .button.primary { background: var(--glow); }
+  .button.primary:hover { background: #8d7ff8; }
+  .closing :focus-visible { outline-color: #b3a9ff; }
+</style>
