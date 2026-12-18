@@ -20,6 +20,8 @@ struct BlockerConfig: Codable, Equatable {
 final class FocusBlocker: ObservableObject {
     @Published private(set) var passUntil: Date?
     @Published private(set) var needsAutomationPermission = false
+    /// A focus session is running or paused and the blocker is on.
+    @Published private(set) var sessionActive = false
     @Published private var used: Int
     private var usedDay: String
 
@@ -48,7 +50,7 @@ final class FocusBlocker: ObservableObject {
         Publishers.CombineLatest3(engine.$state, engine.$phase, settings.$blocker.map(\.enabled))
             .map { $0 != .idle && $1 == .focus && $2 } // paused still blocks: pausing is not an escape hatch
             .removeDuplicates()
-            .sink { [weak self] active in active ? self?.startPolling() : self?.stopPolling() }
+            .sink { [weak self] active in self?.sessionActive = active; active ? self?.startPolling() : self?.stopPolling() }
             .store(in: &bag)
     }
 
@@ -228,54 +230,93 @@ final class FocusBlocker: ObservableObject {
     }
 
     private static let blockPageHTML = #"""
-    <!doctype html><html><head><meta charset="utf-8"><title>Back to work</title>
+    <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Blocked · Flowlet</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <style>
-    :root{color-scheme:dark}
+    :root{--bg:#f4f4f8;--card:#fff;--line:#e4e4ec;--text:#1f1f24;--sub:#5f6368;--faint:#9aa0a6;--accent:#6b5ce7;--accent-h:#5a4bd6;--track:#ececf3;--chip:#f1f0fb}
+    @media (prefers-color-scheme:dark){:root{--bg:#0e0d16;--card:#17161f;--line:#2a2936;--text:#ecebf5;--sub:#a5a3b8;--faint:#6f6d82;--accent:#7c6cf6;--accent-h:#8d7ff8;--track:#262533;--chip:#221f38}}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
-      background:radial-gradient(1100px 560px at 50% -15%,#26215a,#0d0c1f 70%);color:#eceaff}
-    main{width:min(560px,92vw);padding:24px;text-align:center}
-    .chip{display:inline-block;padding:5px 12px;border-radius:999px;background:#ffffff12;color:#b9b4e6;font-size:13px;letter-spacing:.02em}
-    blockquote{margin:36px 0 10px;font:600 28px/1.3 ui-serif,"New York",Georgia,serif;letter-spacing:-.01em}
-    cite{display:block;font-style:normal;color:#8d88bf;font-size:14px;margin-bottom:40px}
-    .time{font:600 44px ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-    .sub{color:#8d88bf;font-size:13px;margin-top:2px}
-    .bar{height:4px;border-radius:2px;background:#ffffff14;margin:22px auto 0;max-width:320px;overflow:hidden}
-    .bar i{display:block;height:100%;width:0;background:#7c6cf6;transition:width 1s linear}
-    .btn{display:inline-block;margin-top:34px;padding:13px 26px;border-radius:12px;background:#7c6cf6;color:#fff;
-      text-decoration:none;font-weight:600;border:0;font-size:16px;cursor:pointer}
-    .btn:hover{background:#8b7dff}
-    .pass{margin-top:22px;font-size:13px;color:#8d88bf}
-    .pass a{color:#b9b4e6}.pass a.off{pointer-events:none;color:#6c679a;text-decoration:none}
-    </style></head><body><main>
-    <span class="chip" id="host"></span>
-    <blockquote id="q">Stay with the work.</blockquote><cite id="by"></cite>
-    <div class="time" id="time">--:--</div><div class="sub" id="sub"></div>
-    <div class="bar"><i id="fill"></i></div>
-    <a class="btn" href="flowlet://close">Back to work</a>
-    <div class="pass" id="pass"></div>
-    </main><script>
-    const p={};location.hash.slice(1).split('&').forEach(kv=>{const i=kv.indexOf('=');if(i>0)p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
+    html,body{height:100%}
+    body{margin:0;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);color:var(--text);
+      font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    .card{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+      box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.06)}
+    .top{padding:36px 40px 28px}
+    .icon{width:44px;height:44px;border-radius:12px;background:var(--chip);display:grid;place-items:center;margin-bottom:20px}
+    .icon svg{width:22px;height:22px;stroke:var(--accent)}
+    h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}
+    .lead{color:var(--sub);margin:0}
+    .timer{display:flex;align-items:baseline;gap:10px;margin-top:26px}
+    .time{font-size:40px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+    .tlabel{color:var(--sub);font-size:13px}
+    .track{height:6px;border-radius:3px;background:var(--track);margin-top:14px;overflow:hidden}
+    .track i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width 1s linear}
+    .quote{border-top:1px solid var(--line);padding:24px 40px}
+    .quote p{margin:0;font:italic 17px/1.55 ui-serif,"New York",Georgia,serif}
+    .quote span{display:block;margin-top:8px;color:var(--sub);font-size:13px}
+    .actions{border-top:1px solid var(--line);padding:18px 40px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .pass{font-size:13px;color:var(--sub)}
+    .pass a{color:var(--accent);text-decoration:none;font-weight:500}
+    .pass a:hover{text-decoration:underline}
+    .pass a.wait{color:var(--faint);pointer-events:none}
+    .btn{flex:none;display:inline-block;padding:10px 20px;border-radius:999px;background:var(--accent);color:#fff;
+      text-decoration:none;font-weight:600;font-size:14px}
+    .btn:hover{background:var(--accent-h)}
+    .foot{text-align:center;color:var(--faint);font-size:12px;margin-top:16px}
+    [hidden]{display:none!important}
+    </style></head><body><div>
+    <div class="card">
+      <div class="top">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></div>
+        <h1 id="title">This site is blocked</h1>
+        <p class="lead" id="lead">You're in a focus session.</p>
+        <div id="timerbox" hidden>
+          <div class="timer"><div class="time" id="time"></div><div class="tlabel" id="tlabel"></div></div>
+          <div class="track"><i id="fill"></i></div>
+        </div>
+      </div>
+      <div class="quote" id="quote" hidden><p id="q"></p><span id="by"></span></div>
+      <div class="actions">
+        <div class="pass" id="pass"></div>
+        <a class="btn" href="flowlet://close">Back to work</a>
+      </div>
+    </div>
+    <div class="foot">Flowlet · everything stays on your Mac</div>
+    </div><script>
+    const p={};location.hash.slice(1).split('&').forEach(kv=>{const i=kv.indexOf('=');if(i>0){try{p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '))}catch(e){}}});
     const $=id=>document.getElementById(id);
-    $('host').textContent=(p.host||'This site')+' is blocked';
-    if(p.q){$('q').textContent='\u201C'+p.q+'\u201D';$('by').textContent=p.by?'\u2014 '+p.by:''}else{$('q').style.display='none'}
-    const total=parseInt(p.total||'0',10),name=p.name||'Focus';
-    const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+    const num=v=>{const n=parseInt(v,10);return Number.isFinite(n)?n:null};
+    const host=p.host||'This site',name=p.name||'focus';
+    $('title').textContent=host+' is blocked';
+    if(p.q){$('q').textContent='\u201C'+p.q+'\u201D';$('by').textContent=p.by?'\u2014 '+p.by:'';$('quote').hidden=false}
+    const total=num(p.total),end=num(p.end),rem=num(p.rem);
+    const fmt=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+      return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+    const clock=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    let timer=null;
     function tick(){
-      let rem,paused=p.rem!==undefined;
-      rem=paused?parseInt(p.rem,10):(parseInt(p.end,10)-Date.now()/1000);
-      if(!paused&&rem<=0){$('time').textContent='Done';$('sub').textContent='Session complete \u2014 you can go back.';$('fill').style.width='100%';return}
-      $('time').textContent=fmt(rem);
-      $('sub').textContent=name+(paused?' \u00B7 paused':' \u00B7 remaining');
-      if(total>0)$('fill').style.width=Math.min(100,Math.max(0,100*(1-rem/total)))+'%';
+      const paused=rem!==null, left=paused?rem:end-Date.now()/1000;
+      if(!paused&&left<=0){
+        $('lead').textContent='Your '+name+' session is complete. You can go back.';
+        $('time').textContent='Done';$('tlabel').textContent='';$('fill').style.width='100%';
+        if(timer)clearInterval(timer);return}
+      $('time').textContent=fmt(left);
+      $('tlabel').textContent=paused?'left \u00B7 paused':'left';
+      $('lead').textContent=paused
+        ?'Your '+name+' session is paused. Sites stay blocked until you finish it.'
+        :'You\u2019re in a '+name+' session. It ends at '+clock(new Date(end*1000))+'.';
+      if(total)$('fill').style.width=Math.min(100,Math.max(0,100*(1-left/total)))+'%';
     }
-    tick();if(p.rem===undefined)setInterval(tick,1000);
-    const left=parseInt(p.left||'0',10),min=p.min||'15',el=$('pass');
+    if(end!==null||rem!==null){$('timerbox').hidden=false;tick();if(rem===null)timer=setInterval(tick,1000)}
+    else if(p.until){$('lead').textContent='You\u2019re in a focus session. It ends '+p.until+'.'}
+    const left=num(p.left)||0,min=p.min||'15',el=$('pass');
     if(left>0){
-      el.innerHTML='Need it for real? <a id="pl" class="off" href="flowlet://pass"></a>';
-      let n=6;const a=$('pl');const upd=()=>{if(n>0){a.textContent='Use a pass in '+n+'s';n--;setTimeout(upd,1000)}else{a.classList.remove('off');a.textContent='Use a pass ('+left+' left today) \u00B7 '+min+' min'}};upd();
-    }else{el.textContent='No passes left today.'}
+      el.innerHTML='<a id="pl" class="wait" href="flowlet://pass"></a>';
+      const a=$('pl');let n=6;
+      const step=()=>{if(n>0){a.textContent='Use a pass in '+n+'s';n--;setTimeout(step,1000)}
+        else{a.classList.remove('wait');a.textContent='Use a pass \u00B7 '+min+' min ('+left+' left today)'}};
+      step();
+    }else{el.textContent='No passes left today'}
     </script></body></html>
     """#
 }

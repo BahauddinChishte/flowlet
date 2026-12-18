@@ -207,4 +207,34 @@ final class AutoStartPolicyTests: XCTestCase {
     func testBuiltInQuotesAreAttributed() {
         XCTAssertTrue(QuoteLibrary.builtIn.allSatisfy { !$0.text.isEmpty && !$0.author.isEmpty })
     }
+
+    @MainActor func testSnapshotRestoresRunningSession() {
+        var t = Date(timeIntervalSince1970: 1_000_000)
+        let a = TimerEngine(now: { t })
+        a.start()
+        t += 300
+        a.tick()
+        let snap = a.snapshot!
+        t += 60 // app was gone for a minute
+        let b = TimerEngine(now: { t })
+        XCTAssertTrue(b.restore(snap))
+        XCTAssertEqual(b.state, .running)
+        XCTAssertEqual(b.phase, .focus)
+        XCTAssertEqual(b.remaining, 25 * 60 - 360, accuracy: 0.5)
+    }
+
+    @MainActor func testExpiredOrStaleSnapshotIsDropped() {
+        var t = Date(timeIntervalSince1970: 1_000_000)
+        let a = TimerEngine(now: { t })
+        a.start()
+        let running = a.snapshot!
+        a.pause()
+        let paused = a.snapshot!
+        XCTAssertNil(TimerEngine(now: { t }).snapshot)
+        t += 26 * 60
+        XCTAssertFalse(TimerEngine(now: { t }).restore(running))
+        XCTAssertTrue(TimerEngine(now: { t }).restore(paused))
+        t += 13 * 3600
+        XCTAssertFalse(TimerEngine(now: { t }).restore(paused))
+    }
 }

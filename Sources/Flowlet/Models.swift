@@ -194,6 +194,7 @@ final class SettingsStore: ObservableObject {
     @Published var autoStart: AutoStartConfig { didSet { save(autoStart, "autoStart") } }
     @Published var blocker: BlockerConfig { didSet { save(blocker, "blocker") } }
     @Published var quotes: QuoteConfig { didSet { save(quotes, "quotes") } }
+    @Published var strictMode: Bool { didSet { defaults.set(strictMode, forKey: "strictMode") } }
     @Published var completionPulse: Bool { didSet { defaults.set(completionPulse, forKey: "completionPulse") } }
     @Published var showMenuBarTime: Bool { didSet { defaults.set(showMenuBarTime, forKey: "showMenuBarTime") } }
     @Published var notchMode: Bool { didSet { defaults.set(notchMode, forKey: "notchMode") } }
@@ -216,6 +217,7 @@ final class SettingsStore: ObservableObject {
         autoStart = Self.load("autoStart") ?? AutoStartConfig()
         blocker = Self.load("blocker") ?? BlockerConfig()
         quotes = Self.load("quotes") ?? QuoteConfig()
+        strictMode = defaults.object(forKey: "strictMode") as? Bool ?? true
         completionPulse = defaults.object(forKey: "completionPulse") as? Bool ?? true
         showMenuBarTime = defaults.bool(forKey: "showMenuBarTime")
         notchMode = defaults.bool(forKey: "notchMode")

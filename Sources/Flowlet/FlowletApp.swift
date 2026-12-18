@@ -20,7 +20,15 @@ struct FlowletApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // One Flowlet at a time: a second copy would run its own timer and blocker.
+        if let id = Bundle.main.bundleIdentifier,
+           NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current && !$0.isTerminated }) {
+            exit(0)
+        }
         NSApp.setActivationPolicy(.accessory) // menu bar app, no Dock icon
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { AppModel.shared.quitAllowed = true } // never hold up logout or shutdown
+        }
         Task { @MainActor in
             AppModel.shared.settings.blockVisible = !AppModel.shared.settings.notchMode // a previous "Hide" never survives a relaunch
             AppModel.shared.start()
@@ -54,6 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "close": Task { @MainActor in AppModel.shared.blocker.closeBlockedTab() }
             default: break
             }
+        }
+    }
+
+    /// Every Quit (menu, ⌘Q, notch, block) lands here. During focus in strict mode it has to be confirmed.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            let model = AppModel.shared
+            if model.quitAllowed || !model.strict.isGuarding { return .terminateNow }
+            DispatchQueue.main.async { model.requestQuit() }
+            return .terminateCancel
         }
     }
 
@@ -124,8 +142,8 @@ struct MenuContent: View {
                 Button(i < 9 ? "\(p.name)    ⌃⌥\(i + 1)" : p.name) { model.startPreset(p) }
             }
         }
-        Button("Skip to next") { engine.skip() }
-        Button("Reset") { engine.reset() }
+        Button("Skip to next") { model.requestSkip() }
+        Button("Reset") { model.requestReset() }
         if settings.blocker.enabled && status.phase == .focus && status.state != .idle {
             Divider()
             if blocker.isPassActive, let until = blocker.passUntil {

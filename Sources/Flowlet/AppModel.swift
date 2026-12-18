@@ -18,6 +18,9 @@ final class AppModel {
     private var panel: BlockPanelController?
     private var notch: NotchController?
     private let completion = CompletionOverlay()
+    private(set) lazy var strict = StrictMode(settings: settings, engine: engine)
+    /// Set once quitting has been confirmed, or macOS is logging out / shutting down.
+    var quitAllowed = false
     private var autoStarter: AutoStarter?
     private var settingsWindow: NSWindow?
     private let ambient = AmbientEngine()
@@ -33,19 +36,20 @@ final class AppModel {
     func start() {
         engine.config = SettingsStore.effectiveDurations(settings.durations, presets: settings.presets, activeID: settings.activePresetID)
         engine.onPhaseCompleted = { [weak self] finished, next in self?.phaseCompleted(finished, next) }
+        strict.start() // picks up a session that was running when Flowlet last quit
 
         let actions = BlockActions(
             toggle: { [weak self] in self?.engine.toggle() },
-            skip: { [weak self] in self?.engine.skip() },
-            reset: { [weak self] in self?.engine.reset() },
+            skip: { [weak self] in self?.requestSkip() },
+            reset: { [weak self] in self?.requestReset() },
             hide: { [weak self] in self?.settings.blockVisible = false },
             openSettings: { [weak self] in self?.openSettings() })
         panel = BlockPanelController(engine: engine, settings: settings, actions: actions)
 
         notch = NotchController(engine: engine, settings: settings, blocker: blocker,
                                 actions: NotchActions(toggle: { [weak self] in self?.engine.toggle() },
-                                                      skip: { [weak self] in self?.engine.skip() },
-                                                      reset: { [weak self] in self?.engine.reset() },
+                                                      skip: { [weak self] in self?.requestSkip() },
+                                                      reset: { [weak self] in self?.requestReset() },
                                                       openSettings: { [weak self] in self?.openSettings() }))
 
         autoStarter = AutoStarter(settings: settings, engine: engine) { [weak self] reason in
@@ -128,6 +132,18 @@ final class AppModel {
     }
 
     func greet() { notch?.greet() }
+
+    // Leaving a focus session early goes through strict mode's wait-and-confirm.
+    func requestSkip() { strict.confirmLeavingFocus(verb: "Skip to Break") { [weak self] in self?.engine.skip() } }
+    func requestReset() { strict.confirmLeavingFocus(verb: "End Session") { [weak self] in self?.engine.reset() } }
+    func requestQuit() {
+        strict.confirmLeavingFocus(verb: "End Session & Quit") { [weak self] in
+            self?.engine.reset()
+            self?.quitAllowed = true
+            // Let strict mode drop the lock file before the process goes away.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { NSApp.terminate(nil) }
+        }
+    }
 
     func resetBlockPosition() { panel?.resetPosition() }
 

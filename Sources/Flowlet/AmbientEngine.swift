@@ -126,8 +126,8 @@ private final class Generator: @unchecked Sendable {
                 brown = (brown + 0.02 * white()) / 1.02
                 s = brown * 3.0
             case .night:
-                brown = (brown + 0.02 * white()) / 1.02
-                s = brown * 1.4 + cricket(4800, cycle: 0.9, offset: 0) + cricket(4400, cycle: 1.13, offset: 20_000)
+                // Crickets only: no noise bed underneath.
+                s = (cricket(4800, cycle: 0.9, offset: 0) + cricket(4400, cycle: 1.13, offset: 20_000)) * 1.3
             }
             out[i] = max(-1, min(1, s * gain))
             n &+= 1

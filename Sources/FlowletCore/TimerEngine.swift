@@ -46,6 +46,21 @@ public func formatClock(_ interval: TimeInterval) -> String {
     return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
 }
 
+/// What's needed to carry a running or paused phase across an app relaunch.
+public struct EngineSnapshot: Codable, Equatable, Sendable {
+    public var phase: Phase
+    public var running: Bool
+    public var endDate: Date?
+    public var remaining: TimeInterval
+    public var completedFocusSessions: Int
+    public var savedAt: Date
+
+    public init(phase: Phase, running: Bool, endDate: Date?, remaining: TimeInterval, completedFocusSessions: Int, savedAt: Date) {
+        self.phase = phase; self.running = running; self.endDate = endDate
+        self.remaining = remaining; self.completedFocusSessions = completedFocusSessions; self.savedAt = savedAt
+    }
+}
+
 /// Focus/break state machine.
 ///
 /// The countdown is derived from an absolute `endDate`, never from counting ticks, so it stays
@@ -115,6 +130,38 @@ public final class TimerEngine: ObservableObject {
     public func skip() {
         let next = nextPhase(afterFinishing: phase, countingFocus: false)
         enter(next, autoStart: false)
+    }
+
+    // MARK: Relaunch
+
+    /// nil while idle: there is nothing to carry over.
+    public var snapshot: EngineSnapshot? {
+        guard state != .idle else { return nil }
+        return EngineSnapshot(phase: phase, running: state == .running, endDate: endDate,
+                              remaining: remaining, completedFocusSessions: completedFocusSessions, savedAt: now())
+    }
+
+    /// Resumes a phase saved before the app quit. A running phase that ended while the app was
+    /// gone, or a paused one older than `maxPausedAge`, is dropped. Returns whether it was restored.
+    @discardableResult
+    public func restore(_ s: EngineSnapshot, maxPausedAge: TimeInterval = 12 * 3600) -> Bool {
+        guard state == .idle else { return false }
+        if s.running {
+            guard let end = s.endDate, end.timeIntervalSince(now()) > 1 else { return false }
+            phase = s.phase
+            completedFocusSessions = s.completedFocusSessions
+            endDate = end
+            remaining = end.timeIntervalSince(now())
+            state = .running
+            startTicker()
+        } else {
+            guard now().timeIntervalSince(s.savedAt) < maxPausedAge, s.remaining > 0 else { return false }
+            phase = s.phase
+            completedFocusSessions = s.completedFocusSessions
+            remaining = s.remaining
+            state = .paused
+        }
+        return true
     }
 
     // MARK: Ticking

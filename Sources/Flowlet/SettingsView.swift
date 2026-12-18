@@ -387,12 +387,32 @@ struct SettingsView: View {
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     }
 
+    private var locked: Bool { settings.strictMode && blocker.sessionActive }
+
+    private func addQuote() {
+        let t = newQuote.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        settings.quotes.custom.append(Quote(text: t, author: newAuthor.trimmingCharacters(in: .whitespacesAndNewlines)))
+        newQuote = ""; newAuthor = ""
+    }
+
     private var blockerTab: some View {
         Form {
             Section {
                 Toggle("Block distracting sites and apps during focus sessions", isOn: $settings.blocker.enabled)
+                    .disabled(locked)
                 Text("Active during a focus session, including while it is paused, so pausing is not a way around it. Breaks are free.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Strict mode") {
+                Toggle("Make it hard to quit during a focus session", isOn: $settings.strictMode)
+                    .disabled(locked)
+                Text("Quit, Skip and Reset ask you to wait \(StrictMode.confirmSeconds) seconds and confirm that you're ending the session early. If Flowlet is force-quit, it reopens on its own and the session carries on. While a session runs, the blocker settings below are locked; you can still add sites.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if locked {
+                    Label("Locked until this focus session ends", systemImage: "lock.fill")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Blocked websites") {
                 ForEach(settings.blocker.domains, id: \.self) { d in
@@ -401,11 +421,11 @@ struct SettingsView: View {
                         Spacer()
                         Button { settings.blocker.domains.removeAll { $0 == d } } label: {
                             Image(systemName: "minus.circle.fill")
-                        }.buttonStyle(.plain).foregroundStyle(.secondary)
+                        }.buttonStyle(.plain).foregroundStyle(.secondary).disabled(locked)
                     }
                 }
                 HStack {
-                    TextField("Add a site, e.g. reddit.com", text: $newDomain)
+                    TextField("Add a site", text: $newDomain, prompt: Text("Add a site, e.g. reddit.com")).labelsHidden()
                         .onSubmit { addDomain(newDomain); newDomain = "" }
                     Button("Add") { addDomain(newDomain); newDomain = "" }
                         .disabled(DomainMatcher.normalize(newDomain) == nil)
@@ -426,14 +446,16 @@ struct SettingsView: View {
                         Spacer()
                         Button { settings.blocker.appBundleIDs.removeAll { $0 == id } } label: {
                             Image(systemName: "minus.circle.fill")
-                        }.buttonStyle(.plain).foregroundStyle(.secondary)
+                        }.buttonStyle(.plain).foregroundStyle(.secondary).disabled(locked)
                     }
                 }
                 Button("Add App…") { pickApp() }
             }
             Section("Allowed passes") {
                 Stepper("Passes per day: \(settings.blocker.passesPerDay)", value: $settings.blocker.passesPerDay, in: 0...10)
+                    .disabled(locked)
                 Stepper("Each pass lasts \(settings.blocker.passMinutes) min", value: $settings.blocker.passMinutes, in: 5...120, step: 5)
+                    .disabled(locked)
                 Text("Passes left today: \(blocker.passesLeft). Use one from the menu bar or the button on the blocked page, e.g. when you need Facebook for study.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -450,15 +472,14 @@ struct SettingsView: View {
                             .buttonStyle(.borderless)
                     }
                 }
+                TextField("Quote", text: $newQuote, prompt: Text("Add your own quote or reminder"), axis: .vertical)
+                    .labelsHidden().lineLimit(1...4)
+                    .onSubmit(addQuote)
                 HStack {
-                    TextField("Your own quote or reminder", text: $newQuote)
-                    TextField("Author (optional)", text: $newAuthor).frame(width: 140)
-                    Button("Add") {
-                        let t = newQuote.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !t.isEmpty else { return }
-                        settings.quotes.custom.append(Quote(text: t, author: newAuthor.trimmingCharacters(in: .whitespacesAndNewlines)))
-                        newQuote = ""; newAuthor = ""
-                    }
+                    TextField("Author", text: $newAuthor, prompt: Text("Author (optional)")).labelsHidden()
+                        .onSubmit(addQuote)
+                    Button("Add Quote", action: addQuote)
+                        .disabled(newQuote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 Button("Preview Block Page") { blocker.preview() }
             }
@@ -493,7 +514,7 @@ struct SettingsView: View {
                         }
                     }
                     HStack {
-                        TextField("Add a site, e.g. perplexity.ai", text: $newAutoDomain)
+                        TextField("Add a site", text: $newAutoDomain, prompt: Text("Add a site, e.g. perplexity.ai")).labelsHidden()
                             .onSubmit { addAutoDomain() }
                         Button("Add") { addAutoDomain() }
                             .disabled(DomainMatcher.normalize(newAutoDomain) == nil)
