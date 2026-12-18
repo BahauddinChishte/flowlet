@@ -17,6 +17,7 @@ final class AppModel {
     let nav = SettingsNav()
     private var panel: BlockPanelController?
     private var notch: NotchController?
+    private var autoStarter: AutoStarter?
     private var settingsWindow: NSWindow?
     private let ambient = AmbientEngine()
     private var previewing = false
@@ -45,6 +46,10 @@ final class AppModel {
                                                       skip: { [weak self] in self?.engine.skip() },
                                                       reset: { [weak self] in self?.engine.reset() },
                                                       openSettings: { [weak self] in self?.openSettings() }))
+
+        autoStarter = AutoStarter(settings: settings, engine: engine) { [weak self] reason in
+            self?.autoStarted(reason: reason)
+        }
 
         // Notch on => floating block off (and back on when the notch is turned off).
         settings.$notchMode.dropFirst().removeDuplicates()
@@ -100,6 +105,16 @@ final class AppModel {
             self.previewing = false
             let on = self.engine.state == .running && (self.engine.phase == .focus || self.settings.ambientInBreaks)
             self.ambient.play(on ? self.settings.ambient : .off, volume: self.settings.ambientVolume)
+        }
+    }
+
+    /// A focus session started because a trigger app or site came to the front.
+    private func autoStarted(reason: String) {
+        engine.start()
+        if ProcessInfo.processInfo.environment["FLOWLET_DEBUG"] != nil { FileHandle.standardError.write(Data("[Flowlet] auto-started: \(reason)\n".utf8)) }
+        notch?.celebrate(message: "Focus started · \(reason)", duration: 3.5)
+        if settings.notificationsEnabled {
+            Notifier.post(title: "Focus started", body: "You opened \(reason). Distracting sites are blocked until the session ends.")
         }
     }
 

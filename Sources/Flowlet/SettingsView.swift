@@ -51,6 +51,7 @@ struct SettingsView: View {
     @ObservedObject var nav: SettingsNav
     let model: AppModel
     @State private var newDomain = ""
+    @State private var newAutoDomain = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -428,6 +429,42 @@ struct SettingsView: View {
                 Text("Passes left today: \(blocker.passesLeft). Use one from the menu bar or the button on the blocked page, e.g. when you need Facebook for study.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Auto-start focus") {
+                Toggle("Start a focus session when I open these apps or sites", isOn: $settings.autoStart.enabled)
+                Text("So the blocker is already on when you start learning with Claude, ChatGPT or Gemini, and you can't forget. Pause or reset any time; it won't restart for a while afterwards.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if settings.autoStart.enabled {
+                    ForEach(settings.autoStart.domains, id: \.self) { d in
+                        HStack {
+                            Image(systemName: "globe").foregroundStyle(.secondary)
+                            Text(d)
+                            Spacer()
+                            Button { settings.autoStart.domains.removeAll { $0 == d } } label: {
+                                Image(systemName: "minus.circle.fill")
+                            }.buttonStyle(.plain).foregroundStyle(.secondary)
+                        }
+                    }
+                    HStack {
+                        TextField("Add a site, e.g. perplexity.ai", text: $newAutoDomain)
+                            .onSubmit { addAutoDomain() }
+                        Button("Add") { addAutoDomain() }
+                            .disabled(DomainMatcher.normalize(newAutoDomain) == nil)
+                    }
+                    ForEach(settings.autoStart.appBundleIDs, id: \.self) { id in
+                        HStack {
+                            Image(systemName: "app").foregroundStyle(.secondary)
+                            Text(appName(id))
+                            Spacer()
+                            Button { settings.autoStart.appBundleIDs.removeAll { $0 == id } } label: {
+                                Image(systemName: "minus.circle.fill")
+                            }.buttonStyle(.plain).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button("Add App…") { pickAutoApp() }
+                    Stepper("Wait \(settings.autoStart.cooldownMinutes) min before auto-starting again",
+                            value: $settings.autoStart.cooldownMinutes, in: 5...120, step: 5)
+                }
+            }
             if blocker.needsAutomationPermission {
                 Section {
                     Label("Flowlet needs permission to read your browser's current tab.", systemImage: "exclamationmark.triangle.fill")
@@ -443,6 +480,21 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func addAutoDomain() {
+        guard let d = DomainMatcher.normalize(newAutoDomain), !settings.autoStart.domains.contains(d) else { return }
+        settings.autoStart.domains.append(d)
+        newAutoDomain = ""
+    }
+
+    private func pickAutoApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier,
+              !settings.autoStart.appBundleIDs.contains(id) else { return }
+        settings.autoStart.appBundleIDs.append(id)
     }
 
     private func pickApp() {

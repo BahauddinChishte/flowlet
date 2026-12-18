@@ -171,3 +171,22 @@ final class StatsTests: XCTestCase {
         XCTAssertEqual(b.last?.seconds, 200)
     }
 }
+
+final class AutoStartPolicyTests: XCTestCase {
+    let now = Date(timeIntervalSince1970: 10_000)
+
+    func testStartsOnlyWhenEnabledIdleAndFocus() {
+        XCTAssertTrue(AutoStartPolicy.shouldStart(enabled: true, state: .idle, phase: .focus, now: now, suppressedUntil: nil))
+        XCTAssertFalse(AutoStartPolicy.shouldStart(enabled: false, state: .idle, phase: .focus, now: now, suppressedUntil: nil))
+        XCTAssertFalse(AutoStartPolicy.shouldStart(enabled: true, state: .running, phase: .focus, now: now, suppressedUntil: nil))
+        XCTAssertFalse(AutoStartPolicy.shouldStart(enabled: true, state: .paused, phase: .focus, now: now, suppressedUntil: nil))
+        XCTAssertFalse(AutoStartPolicy.shouldStart(enabled: true, state: .idle, phase: .shortBreak, now: now, suppressedUntil: nil))
+    }
+
+    func testCooldownBlocksUntilItExpires() {
+        let until = now.addingTimeInterval(600)
+        XCTAssertFalse(AutoStartPolicy.shouldStart(enabled: true, state: .idle, phase: .focus, now: now, suppressedUntil: until))
+        XCTAssertTrue(AutoStartPolicy.shouldStart(enabled: true, state: .idle, phase: .focus,
+                                                  now: until.addingTimeInterval(1), suppressedUntil: until))
+    }
+}

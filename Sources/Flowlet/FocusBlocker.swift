@@ -33,7 +33,7 @@ final class FocusBlocker: ObservableObject {
 
     /// Chromium browsers and Arc share one scripting dictionary; Safari differs. Firefox has no
     /// tab scripting, so it can't be supported this way.
-    private static let browsers: [(id: String, safari: Bool)] = [
+    static let browsers: [(id: String, safari: Bool)] = [
         ("com.apple.Safari", true), ("com.google.Chrome", false), ("com.brave.Browser", false),
         ("com.microsoft.edgemac", false), ("company.thebrowser.Browser", false), ("com.vivaldi.Vivaldi", false),
     ]
@@ -132,7 +132,7 @@ final class FocusBlocker: ObservableObject {
 
     private static func browser(_ id: String) -> (id: String, safari: Bool)? { browsers.first { $0.id == id } }
 
-    private static func frontURLScript(_ b: (id: String, safari: Bool)) -> String {
+    static func frontURLScript(_ b: (id: String, safari: Bool)) -> String {
         let tab = b.safari ? "current tab" : "active tab"
         return """
         with timeout of 2 seconds
@@ -156,7 +156,7 @@ final class FocusBlocker: ObservableObject {
         """
     }
 
-    private static func run(_ source: String) -> (String?, Int?) {
+    static func run(_ source: String) -> (String?, Int?) {
         var err: NSDictionary?
         let result = NSAppleScript(source: source)?.executeAndReturnError(&err)
         if let err { return (nil, err[NSAppleScript.errorNumber] as? Int) }

@@ -139,6 +139,15 @@ extension Color {
     }
 }
 
+/// Opening one of these apps or sites starts a focus session on its own (opt-in).
+struct AutoStartConfig: Codable, Equatable {
+    var enabled = false
+    var appBundleIDs = ["com.anthropic.claudefordesktop", "com.openai.chat", "com.openai.codex", "com.google.GeminiMacOS"]
+    var domains = ["claude.ai", "chatgpt.com", "gemini.google.com"]
+    /// After a session ends or is stopped, wait this long before auto-starting again.
+    var cooldownMinutes = 15
+}
+
 /// A named kind of session ("Coding", "Math", "Passion Project") with its own look and lengths.
 struct SessionPreset: Codable, Equatable, Identifiable {
     var id = UUID()
@@ -173,6 +182,7 @@ final class SettingsStore: ObservableObject {
     @Published var ambientVolume: Double { didSet { defaults.set(ambientVolume, forKey: "ambientVolume") } }
     @Published var ambientInBreaks: Bool { didSet { defaults.set(ambientInBreaks, forKey: "ambientInBreaks") } }
     @Published var completionSound: CompletionSound { didSet { defaults.set(completionSound.rawValue, forKey: "completionSound") } }
+    @Published var autoStart: AutoStartConfig { didSet { save(autoStart, "autoStart") } }
     @Published var blocker: BlockerConfig { didSet { save(blocker, "blocker") } }
     @Published var showMenuBarTime: Bool { didSet { defaults.set(showMenuBarTime, forKey: "showMenuBarTime") } }
     @Published var notchMode: Bool { didSet { defaults.set(notchMode, forKey: "notchMode") } }
@@ -192,6 +202,7 @@ final class SettingsStore: ObservableObject {
         ambientVolume = defaults.object(forKey: "ambientVolume") as? Double ?? 0.5
         ambientInBreaks = defaults.bool(forKey: "ambientInBreaks")
         completionSound = CompletionSound(rawValue: defaults.string(forKey: "completionSound") ?? "") ?? .glass
+        autoStart = Self.load("autoStart") ?? AutoStartConfig()
         blocker = Self.load("blocker") ?? BlockerConfig()
         showMenuBarTime = defaults.bool(forKey: "showMenuBarTime")
         notchMode = defaults.bool(forKey: "notchMode")
