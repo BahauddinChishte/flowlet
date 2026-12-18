@@ -43,12 +43,44 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       </div>
     </div>
   </div>
-  <figcaption>What a normal morning looks like with Flowlet running. Nothing here was set up by hand.</figcaption>
+  <figcaption class="narration">
+    <ol class="dots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+    <p class="say"><span class="pre"></span><mark class="mark"></mark><span class="post"></span><span class="cursor" aria-hidden="true"></span></p>
+    <noscript><p class="say">Open claude.ai and Flowlet starts a session. Type instagram.com and it's blocked.</p></noscript>
+  </figcaption>
 </figure>
 
 <style>
   .demo { margin: 0; }
-  .demo figcaption { margin-top: 1rem; font-size: 0.95rem; color: var(--ink-soft); }
+  /* Narration under the screen: step dots, then a typed line with a highlighter on the key phrase */
+  .narration { margin-top: 1.75rem; display: grid; justify-items: center; gap: 1rem; text-align: center; }
+  .dots { list-style: none; padding: 0; margin: 0; display: flex; gap: 0.4rem; }
+  .dots li { width: 2.25rem; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; position: relative; }
+  .dots li::after { content: ''; position: absolute; inset: 0; background: var(--violet); transform: scaleX(0); transform-origin: left; }
+  .dots li.done::after { transform: scaleX(1); }
+  .dots li.active::after { transform: scaleX(1); transition: transform 2.4s linear; }
+  .say { font: 450 clamp(1.3rem, 2.4vw, 1.75rem)/1.35 var(--serif); letter-spacing: -0.01em; min-height: 1.4em; color: var(--ink); }
+  .mark {
+    color: inherit; padding: 0 0.12em; margin: 0 -0.04em; border-radius: 0.2em;
+    background: linear-gradient(100deg, #cfc6ff 0%, #b9adff 100%) no-repeat 0 85% / 0% 62%;
+    transition: background-size 0.5s cubic-bezier(.3,.7,.3,1);
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .mark:empty { padding: 0; margin: 0; }
+  .mark.on { background-size: 100% 62%; }
+  .cursor { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: var(--violet); animation: blink 1s steps(1) infinite; }
+
+  /* On-screen indicator: whatever matters right now gets a pulsing violet outline */
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 #8d7ff8cc, 0 0 0 2px #8d7ff8; }
+    70% { box-shadow: 0 0 0 0.9em #8d7ff800, 0 0 0 2px #8d7ff8; }
+    100% { box-shadow: 0 0 0 0 #8d7ff800, 0 0 0 2px #8d7ff8; }
+  }
+  .mac[data-step="0"] .address,
+  .mac[data-step="3"] .address,
+  .mac[data-step="1"] .notch,
+  .mac[data-step="2"] .notch,
+  .mac[data-step="4"] .card { animation: pulse 1.6s ease-out infinite; }
 
   .mac {
     container-type: inline-size;
@@ -159,8 +191,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   @keyframes blink { 50% { opacity: 0; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .notch, .wing, .started, .page { transition: none; }
-    .caret { animation: none !important; }
+    .notch, .wing, .started, .page, .mark, .dots li::after { transition: none !important; }
+    .caret, .cursor { animation: none !important; }
+    .mac[data-step] .address, .mac[data-step] .notch, .mac[data-step] .card { animation: none; box-shadow: 0 0 0 2px #8d7ff8; }
+    .mac[data-step="4"] .notch { box-shadow: none; }
   }
 </style>
 
@@ -168,47 +202,78 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   const mac = document.querySelector<HTMLElement>('.mac');
   const url = mac?.querySelector<HTMLElement>('.url');
   const times = mac ? Array.from(mac.querySelectorAll<HTMLElement>('.time')) : [];
+  const fig = mac?.closest('figure');
+  const pre = fig?.querySelector<HTMLElement>('.pre');
+  const mark = fig?.querySelector<HTMLElement>('.mark');
+  const post = fig?.querySelector<HTMLElement>('.post');
+  const dots = fig ? Array.from(fig.querySelectorAll<HTMLElement>('.dots li')) : [];
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (mac && url) {
+  // What the narration says at each step: [before, highlighted, after]
+  const lines: [string, string, string][] = [
+    ['You open ', 'claude.ai', ' to learn something.'],
+    ['Flowlet notices, and ', 'starts a focus session', ' on its own.'],
+    ['Twenty-five minutes, ', 'counting down in the notch', '.'],
+    ['Then the error hits, and you type ', 'instagram.com', '.'],
+    ['', 'Blocked.', ' A quote and the time left, instead of the feed.'],
+  ];
+
+  if (mac && url && pre && mark && post) {
     let secondsLeft = 25 * 60;
     let clock: number | undefined;
     let timers: number[] = [];
     const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const show = () => times.forEach((t) => (t.textContent = fmt(secondsLeft)));
     const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
-    const step = (n: number) => (mac.dataset.step = String(n));
+    const stop = () => { timers.forEach(clearTimeout); timers = []; window.clearInterval(clock); };
+
+    const narrate = (n: number, typed: boolean) => {
+      dots.forEach((d, i) => { d.classList.toggle('done', i < n || (!typed && i <= n)); d.classList.toggle('active', typed && i === n); });
+      const [a, b, c] = lines[n];
+      mark.classList.remove('on');
+      if (!typed) { pre.textContent = a; mark.textContent = b; post.textContent = c; mark.classList.add('on'); return; }
+      pre.textContent = mark.textContent = post.textContent = '';
+      const all = a + b + c;
+      [...all].forEach((_, i) => at(i * 26, () => {
+        const k = i + 1;
+        pre.textContent = a.slice(0, k);
+        mark.textContent = b.slice(0, Math.max(0, k - a.length));
+        post.textContent = c.slice(0, Math.max(0, k - a.length - b.length));
+        if (k === a.length + 1) mark.classList.add('on');
+      }));
+    };
+
+    const step = (n: number) => { mac.dataset.step = String(n); narrate(n, true); };
 
     const play = () => {
-      timers.forEach(clearTimeout); timers = [];
-      window.clearInterval(clock);
+      stop();
       secondsLeft = 25 * 60; show();
       url.textContent = 'claude.ai';
       step(0);
-      at(1200, () => step(1));
-      at(3400, () => {
+      at(2800, () => step(1));
+      at(5600, () => {
         step(2);
         clock = window.setInterval(() => { secondsLeft -= 1; show(); }, 1000);
       });
-      at(5600, () => {
+      at(8400, () => {
         step(3);
         url.textContent = '';
-        [...'instagram.com'].forEach((ch, i) => at(200 + i * 90, () => (url.textContent += ch)));
+        [...'instagram.com'].forEach((ch, i) => at(900 + i * 80, () => (url.textContent += ch)));
       });
-      at(7600, () => step(4));
-      at(15000, play);
+      at(11200, () => step(4));
+      at(18500, play);
     };
 
     if (reduce) {
       secondsLeft = 24 * 60 + 12; show();
       url.textContent = 'instagram.com';
-      step(4);
+      mac.dataset.step = '4';
+      narrate(4, false);
     } else {
-      // Only run while it can be seen.
       let running = false;
       new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting && !running) { running = true; play(); }
-        if (!entry.isIntersecting && running) { running = false; timers.forEach(clearTimeout); window.clearInterval(clock); }
+        if (!entry.isIntersecting && running) { running = false; stop(); }
       }, { threshold: 0.3 }).observe(mac);
     }
   }

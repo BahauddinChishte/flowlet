@@ -4,6 +4,7 @@ import HeroDemo from '../components/HeroDemo.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Closing from '../components/Closing.astro';
+import StyleShowcase from '../components/StyleShowcase.astro';
 import { topFeatures as features } from '../data/features';
 import { links } from '../config';
 
@@ -62,7 +63,7 @@ const faq = [
 
     <section id="how" class="how" aria-labelledby="how-title">
       <div class="wrap">
-        <h2 id="how-title">Three things happen without you.</h2>
+        <header class="center-head"><h2 id="how-title">Three things happen without you.</h2></header>
         <ol class="steps">
           <li>
             <div class="shot"><span class="pill notch-pill"><img src={`${base}icon.png`} alt="" width="14" height="14" />Focus started <span class="num">25:00</span></span></div>
@@ -83,6 +84,14 @@ const faq = [
       </div>
     </section>
 
+    <section id="looks" class="looks wrap" aria-labelledby="looks-title">
+      <header class="center-head">
+        <h2 id="looks-title">Make it look like yours.</h2>
+        <p class="lede">Four floating styles or the notch, any color, progress as a fill or a border. Try them.</p>
+      </header>
+      <StyleShowcase />
+    </section>
+
     <section class="features wrap" aria-labelledby="features-title">
       <h2 id="features-title">And everything a good timer should be.</h2>
       <dl>
@@ -97,7 +106,7 @@ const faq = [
     </section>
 
     <section class="proof wrap" aria-labelledby="proof-title">
-      <h2 id="proof-title">Measured, not promised.</h2>
+      <header class="center-head"><h2 id="proof-title">Measured, not promised.</h2></header>
       <ul class="facts">
         <li><strong>~1%</strong><span>of one CPU core while a session runs</span></li>
         <li><strong>~24 MB</strong><span>of memory, idle or running</span></li>
@@ -152,10 +161,15 @@ cd flowlet && ./scripts/install.sh</code></pre>
 
 <style>
   /* Hero */
-  .hero { padding-top: clamp(3rem, 9vw, 6.5rem); }
-  .hero h1 { max-width: 15em; }
-  .hero .lede { margin-top: 1.5rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+  .hero { padding-top: clamp(3rem, 9vw, 6.5rem); text-align: center; }
+  .hero h1 { max-width: 15em; margin-inline: auto; }
+  .hero .lede { margin: 1.5rem auto 0; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 2rem; }
+  .center-head { text-align: center; display: grid; justify-items: center; gap: 1rem; }
+  .center-head .lede { margin-inline: auto; }
+
+  /* Looks */
+  .looks { padding-block: clamp(5rem, 10vw, 8rem) 0; display: grid; gap: 2.5rem; }
   .fine { margin-top: 1rem; font-size: 0.95rem; color: var(--ink-soft); }
   .hero-demo { margin-top: clamp(3rem, 7vw, 5rem); }
 
@@ -217,16 +231,17 @@ cd flowlet && ./scripts/install.sh</code></pre>
 
   /* Proof */
   .proof { padding-bottom: clamp(5rem, 10vw, 8rem); }
-  .facts { list-style: none; padding: 0; margin-top: 2.5rem; display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .facts { list-style: none; padding: 0; margin-top: 2.5rem; text-align: center; display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
   .facts li { display: grid; gap: 0.35rem; }
   .facts strong { font: 450 clamp(2.5rem, 5vw, 3.5rem)/1 var(--serif); letter-spacing: -0.02em; }
   .facts span { color: var(--ink-soft); }
-  .proof .fine { margin-top: 2rem; }
+  .proof .fine { margin-top: 2rem; text-align: center; }
   code { font-size: 0.92em; }
 
   /* Quote */
   .quote { background: var(--night); color: var(--night-text); padding-block: clamp(5rem, 11vw, 8.5rem); }
-  .quote p { font: italic 400 clamp(1.9rem, 4.2vw, 3.25rem)/1.18 var(--serif); letter-spacing: -0.015em; max-width: 22em; text-wrap: balance; }
+  .quote blockquote { text-align: center; }
+  .quote p { margin-inline: auto; font: italic 400 clamp(1.9rem, 4.2vw, 3.25rem)/1.18 var(--serif); letter-spacing: -0.015em; max-width: 22em; text-wrap: balance; }
   .quote footer { margin-top: 1.5rem; color: var(--night-soft); }
 
   /* Install */
