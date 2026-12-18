@@ -11,7 +11,7 @@ npm run build      # static site in dist/
 
 **Before going live:** set `REPO` in `src/config.ts` to your GitHub `user/repo`. Every download and source link reads from it.
 
-**Deploy:** pushing to `main` runs `.github/workflows/site.yml`, which publishes to GitHub Pages. Turn it on once under the repo's Settings > Pages > Source: GitHub Actions. With a custom domain, set `SITE_URL` to it and `BASE_PATH` to `/` in that workflow.
+**Deploy:** Netlify builds and publishes this folder on every push to `main` (see `netlify.toml` at the repo root). The live site is https://flow-let.netlify.app. With a custom domain, set `SITE_URL` to it in Netlify's environment variables.
 
 **Posters:** `src/components/Poster.astro` holds a six-slide 1080×1350 carousel and the 1200×630 link preview. To re-export the PNGs into `posters/` (and refresh `public/og.png`):
 

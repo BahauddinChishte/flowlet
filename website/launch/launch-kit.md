@@ -1,7 +1,7 @@
 # Launch kit
 
 Links used below:
-- **Site:** https://bahauddinchishte.github.io/flowlet/
+- **Site:** https://flow-let.netlify.app/
 - **Repo and download:** https://github.com/BahauddinChishte/flowlet
 
 Before posting anywhere, publish a GitHub release with `Flowlet.zip` attached, so "Download" actually downloads something.

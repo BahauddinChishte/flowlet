@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { links } from '../config';
+---
+<Base
+  title="Download Flowlet for Mac"
+  description="Download Flowlet, the free, open-source focus timer for macOS 13 or later, and set it up in two minutes."
+>
+  <Header />
+  <main class="wrap download">
+    <section class="intro">
+      <h1>Your download is starting.</h1>
+      <p class="lede">Flowlet.dmg, about 2 MB. Free, for macOS 13 or later on Apple silicon and Intel Macs.</p>
+      <p class="fallback">If it didn’t start, <a href={links.dmg} data-dmg>download Flowlet.dmg</a>.</p>
+    </section>
+
+    <ol class="steps">
+      <li>
+        <h2>Drag it into Applications</h2>
+        <p>Open Flowlet.dmg from your Downloads, then drag the Flowlet icon onto the Applications folder.</p>
+      </li>
+      <li>
+        <h2>Allow it once</h2>
+        <p>Open Flowlet from Applications. macOS says it can’t check the developer: click <strong>Done</strong>. Then open <strong>System Settings</strong>, go to <strong>Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong> next to Flowlet.</p>
+        <p class="small">On macOS 13 or 14 you can instead Control-click Flowlet in Applications and choose <strong>Open</strong>.</p>
+      </li>
+      <li>
+        <h2>Find it in the menu bar</h2>
+        <p>Flowlet has no Dock icon. Click the brain icon at the top of your screen to start a session or open Settings.</p>
+      </li>
+    </ol>
+
+    <section class="why">
+      <h2>Why the warning?</h2>
+      <p>Apple only skips it for apps signed with a paid developer account. Flowlet is free and its code is public: you can <a href={links.source}>read every line on GitHub</a> or build it yourself. You only allow it once.</p>
+      <p class="small">All versions and release notes are on the <a href={links.releases}>releases page</a>.</p>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  // Start the download once the page is up; the file comes from the latest GitHub release.
+  const link = document.querySelector<HTMLAnchorElement>('[data-dmg]');
+  if (link) setTimeout(() => { window.location.href = link.href; }, 500);
+</script>
+
+<style>
+  .download { padding-block: clamp(3rem, 8vw, 5.5rem); display: grid; gap: clamp(2.5rem, 6vw, 4rem); }
+  .intro { display: grid; gap: 1rem; max-width: 40rem; }
+  .fallback { color: var(--ink-soft); }
+  .fallback a, .why a { color: var(--ink); text-underline-offset: 0.2em; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; counter-reset: s; }
+  @media (min-width: 56rem) { .steps { grid-template-columns: repeat(3, 1fr); } }
+  .steps li { counter-increment: s; display: grid; gap: 0.6rem; align-content: start; padding-top: 1.25rem; border-top: 1.5px solid var(--ink); }
+  .steps h2 { font-size: 1.3rem; }
+  .steps h2::before { content: counter(s) '. '; color: var(--violet); }
+  .steps p { color: var(--ink-soft); font-size: 1.05rem; }
+  .steps strong { color: var(--ink); font-weight: 600; }
+  .small { font-size: 0.95rem !important; }
+  .why { display: grid; gap: 0.75rem; max-width: 40rem; }
+  .why h2 { font-size: 1.3rem; }
+  .why p { color: var(--ink-soft); }
+</style>

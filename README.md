@@ -2,6 +2,17 @@
 
 A free, open-source focus timer for macOS. No account, no network, no tracking.
 
+## Install
+
+1. Download **[Flowlet.dmg](https://github.com/BahauddinChishte/flowlet/releases/latest/download/Flowlet.dmg)** (macOS 13 or later, Apple silicon and Intel).
+2. Open it and drag Flowlet into Applications.
+3. Open Flowlet once. macOS says it can't check the developer: click Done, then go to System Settings,
+   Privacy & Security, and click **Open Anyway**. (On macOS 13 or 14, Control-click the app and choose Open.)
+
+Flowlet isn't notarized yet, which needs a paid Apple developer account. The code is all here, and you can
+build it yourself (below); apps you build on your own Mac open without the warning. Look for the brain icon in
+the menu bar: there's no Dock icon.
+
 ## Features
 
 - **Floating block**: a small always-on-top timer you can drag anywhere (even half off-screen), show or hide
