@@ -1,0 +1,8 @@
+# The repo root holds the macOS Swift app (Package.swift), which makes Netlify
+# try to install a Swift toolchain. Only the Astro site in website/ is deployed,
+# so build from there.
+[build]
+  base = "website"
+  # Install dependencies explicitly so the build works however it is triggered.
+  command = "npm ci && npm run build"
+  publish = "dist"
