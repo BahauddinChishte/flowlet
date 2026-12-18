@@ -52,6 +52,8 @@ struct SettingsView: View {
     let model: AppModel
     @State private var newDomain = ""
     @State private var newAutoDomain = ""
+    @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var launchError: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -430,6 +432,21 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Auto-start focus") {
+                Toggle("Open Flowlet when I log in", isOn: Binding(
+                    get: { launchAtLogin },
+                    set: { on in
+                        do { try LaunchAtLogin.set(on); launchError = nil } catch { launchError = error.localizedDescription }
+                        launchAtLogin = LaunchAtLogin.isEnabled
+                    }))
+                Text("Flowlet has to be running to notice you opening Claude or a site, so keep this on for auto-start to be dependable. It sits idle using almost no power.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if LaunchAtLogin.needsApproval {
+                    Label("macOS needs your approval.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Button("Open Login Items Settings") { LaunchAtLogin.openSystemSettings() }
+                }
+                if let launchError {
+                    Text(launchError).font(.caption).foregroundStyle(.red)
+                }
                 Toggle("Start a focus session when I open these apps or sites", isOn: $settings.autoStart.enabled)
                 Text("So the blocker is already on when you start learning with Claude, ChatGPT or Gemini, and you can't forget. Pause or reset any time; it won't restart for a while afterwards.")
                     .font(.caption).foregroundStyle(.secondary)
