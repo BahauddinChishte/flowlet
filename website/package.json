@@ -9,6 +9,8 @@
     "posters": "node scripts/export-posters.mjs"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
     "astro": "^7.5.2"

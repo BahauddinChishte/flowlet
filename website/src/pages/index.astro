@@ -21,6 +21,16 @@ const faq = [
 ];
 ---
 <Base
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Flowlet',
+    operatingSystem: 'macOS 13 or later',
+    applicationCategory: 'ProductivityApplication',
+    description: 'A focus timer for Mac that starts when you open your AI tools, blocks distracting sites during sessions, and makes quitting a deliberate choice.',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    license: 'https://opensource.org/licenses/MIT',
+  }}
   title="Flowlet: focus that starts itself, for Mac"
   description="Flowlet starts a focus session when you open Claude, ChatGPT or Gemini, blocks the feeds while it runs, and makes quitting slow enough that you don't. Free and open source for macOS."
 >

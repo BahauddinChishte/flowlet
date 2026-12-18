@@ -43,11 +43,27 @@ const glyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       <span class="row"><span class="ic bare" set:html={glyph}></span><b class="t">18:42</b></span>
       <span class="line"><i></i></span>
     </div>
-    <!-- Notch -->
-    <div class="w notch" data-for="notch">
-      <span class="cam"></span>
-      <span class="wing"><span class="ic bare" set:html={glyph}></span></span>
-      <span class="wing"><b class="t">18:42</b></span>
+    <!-- Notch: the top of a MacBook screen. Hover or tap to open it, like the app. -->
+    <div class="w notch-scene" data-for="notch">
+      <div class="mbar"><span><b>Chrome</b>&nbsp;&nbsp; File &nbsp; Edit &nbsp; View</span><span>9:14 AM</span></div>
+      <button type="button" class="np" aria-label="Notch timer: hover or tap to open">
+        <span class="np-compact">
+          <span class="ic bare" set:html={glyph}></span>
+          <span class="cam" aria-hidden="true"></span>
+          <b class="t">18:42</b>
+        </span>
+        <span class="np-full" aria-hidden="true">
+          <span class="np-row"><span class="ic" set:html={glyph}></span><span class="np-name">Coding<small>Focus, 7 min in</small></span><b class="t big">18:42</b></span>
+          <span class="np-track"><i></i></span>
+          <span class="np-controls">
+            <span title="Reset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></span>
+            <span class="main" title="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></span>
+            <span title="Skip"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></span>
+            <span title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span>
+          </span>
+        </span>
+      </button>
+      <p class="hint">Hover the notch to open it</p>
     </div>
   </div>
 
@@ -98,7 +114,7 @@ const glyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .showcase[data-style='ring'] .ring,
   .showcase[data-style='pill'] .pill,
   .showcase[data-style='minimal'] .minimal,
-  .showcase[data-style='notch'] .notch { display: grid; }
+  .showcase[data-style='notch'] .notch-scene { display: grid; }
 
   .t { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
   .ic { display: grid; place-items: center; color: var(--accent); width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, transparent); }
@@ -140,15 +156,48 @@ const glyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   .minimal .line i { position: absolute; inset: 0 auto 0 0; width: calc(var(--progress) * 1%); background: var(--accent); border-radius: 2px; }
   .showcase[data-mode='fill'] .minimal .line { display: none; }
 
-  .notch {
-    top: 0; width: 260px; height: 38px; border-radius: 0 0 16px 16px; background: #000;
-    grid-template-columns: 1fr auto 1fr; padding: 0 16px; box-shadow: none; translate: 0 0;
-    transform-origin: top center;
+  /* Notch scene */
+  .notch-scene {
+    inset: 0; scale: 1; background: none; box-shadow: none; overflow: visible;
+    align-content: start; place-items: stretch; font-family: var(--sans);
   }
-  .notch .cam { grid-column: 2; width: 100px; }
-  .notch .wing:first-of-type { grid-column: 1; grid-row: 1; justify-self: start; }
-  .notch .wing:last-of-type { grid-column: 3; grid-row: 1; justify-self: end; }
-  .notch .t { font-size: 15px; }
+  .mbar {
+    height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px;
+    font-size: 13px; color: #ffffffd9; background: #00000040; backdrop-filter: blur(10px);
+  }
+  .np {
+    position: absolute; top: 0; left: 50%; translate: -50% 0; z-index: 1;
+    width: 280px; height: 34px; padding: 0; border: 0; cursor: pointer; color: #fff; font: inherit;
+    background: #000; border-radius: 0 0 14px 14px; overflow: hidden;
+    transition: width 0.45s cubic-bezier(.2,.85,.25,1), height 0.45s cubic-bezier(.2,.85,.25,1), border-radius 0.45s;
+  }
+  .np-compact {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+    transition: opacity 0.2s;
+  }
+  .np-compact .ic :global(svg) { width: 17px; height: 17px; }
+  .np-compact .t { font-size: 14px; }
+  .cam { width: 10px; height: 10px; border-radius: 50%; background: #16161c; box-shadow: inset 0 0 0 2px #0b0b10, 0 0 0 1px #222; }
+  .np-full {
+    position: absolute; inset: 0; padding: 42px 22px 16px; display: grid; gap: 12px; align-content: start;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .np-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: left; }
+  .np-name { font-weight: 600; font-size: 15px; display: grid; }
+  .np-name small { font-weight: 400; font-size: 12px; color: #ffffff8c; }
+  .t.big { font-size: 30px; }
+  .np-track { height: 4px; border-radius: 2px; background: #ffffff1f; overflow: hidden; }
+  .np-track i { display: block; height: 100%; width: calc(var(--progress) * 1%); background: var(--accent); }
+  .np-controls { display: flex; justify-content: center; gap: 14px; }
+  .np-controls span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #ffffff14; }
+  .np-controls span.main { background: var(--accent); }
+  .np-controls svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .np:hover, .np:focus-visible, .np.open { width: 380px; height: 168px; border-radius: 0 0 28px 28px; }
+  .np:hover .np-compact, .np:focus-visible .np-compact, .np.open .np-compact { opacity: 0; }
+  .np:hover .np-full, .np:focus-visible .np-full, .np.open .np-full { opacity: 1; transition-delay: 0.15s; }
+  .hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 13px; color: #ffffff80; }
+  .showcase[data-style='notch'] .secondary [aria-label='Progress style'] { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) { .np, .np-compact, .np-full { transition: none; } }
 
   /* Controls */
   .controls { display: grid; justify-items: center; gap: 1rem; margin-top: 1.5rem; }
@@ -179,9 +228,15 @@ const glyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         press('[data-set-style]', b);
         root.querySelectorAll<HTMLElement>('[data-note]').forEach((n) => (n.hidden = n.dataset.note !== id));
       }));
+    root.querySelector<HTMLButtonElement>('.np')?.addEventListener('click', (e) => (e.currentTarget as HTMLElement).classList.toggle('open'));
     root.querySelectorAll<HTMLButtonElement>('[data-set-mode]').forEach((b) =>
       b.addEventListener('click', () => { root.dataset.mode = b.dataset.setMode!; press('[data-set-mode]', b); }));
     root.querySelectorAll<HTMLButtonElement>('[data-set-color]').forEach((b) =>
       b.addEventListener('click', () => { root.style.setProperty('--accent', b.dataset.setColor!); press('[data-set-color]', b); }));
+
+    // Deep links: ?style=notch (and &open to show the notch opened).
+    const q = new URLSearchParams(location.search);
+    root.querySelector<HTMLButtonElement>(`[data-set-style="${q.get('style')}"]`)?.click();
+    if (q.has('open')) root.querySelector('.np')?.classList.add('open');
   });
 </script>

@@ -1,0 +1,105 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { publishedPosts, topicNames, readingMinutes, formatDate, type Post } from '../../lib/blog';
+import { links } from '../../config';
+
+export async function getStaticPaths() {
+  const posts = await publishedPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, posts } }));
+}
+
+interface Props { post: Post; posts: Post[] }
+const { post, posts } = Astro.props;
+const { Content } = await render(post);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const related = posts.filter((p) => p.id !== post.id && p.data.topic === post.data.topic).slice(0, 3);
+const more = related.length ? related : posts.filter((p) => p.id !== post.id).slice(0, 3);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.date.toISOString(),
+  dateModified: (post.data.updated ?? post.data.date).toISOString(),
+  mainEntityOfPage: new URL(Astro.url.pathname, Astro.site).href,
+  publisher: { '@type': 'Organization', name: 'Flowlet' },
+};
+---
+<Base title={`${post.data.title}: Flowlet`} description={post.data.description} type="article" jsonLd={jsonLd}>
+  <Header />
+  <main>
+    <article class="post">
+      <header class="post-head">
+        <a class="topic" href={`${base}blog/#t-${post.data.topic}`}>{topicNames[post.data.topic]}</a>
+        <h1>{post.data.title}</h1>
+        <p class="meta"><time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>, {readingMinutes(post.body)} min read</p>
+      </header>
+      <div class="prose"><Content /></div>
+
+      <aside class="cta" aria-label="Try Flowlet">
+        <img src={`${base}icon.png`} alt="" width="48" height="48" />
+        <div>
+          <p class="cta-title">Flowlet starts a focus session when you open your AI tools, and keeps the feeds closed until it ends.</p>
+          <p>Free and open source for Mac. No account.</p>
+        </div>
+        <a class="button primary" href={links.download}>Download for Mac</a>
+      </aside>
+    </article>
+
+    {more.length > 0 && (
+      <section class="more wrap" aria-labelledby="more-title">
+        <h2 id="more-title">Keep reading</h2>
+        <ul>
+          {more.map((p) => <li><a href={`${base}blog/${p.id}/`}>{p.data.title}</a><span>{p.data.description}</span></li>)}
+        </ul>
+      </section>
+    )}
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .post { width: min(100% - 2 * var(--gutter), 42rem); margin: 0 auto; padding-block: clamp(3rem, 7vw, 5rem) 3rem; }
+  .post-head { display: grid; gap: 1rem; margin-bottom: 2.5rem; }
+  .topic { color: var(--violet); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+  .post-head h1 { font-size: clamp(2.2rem, 4.6vw, 3.4rem); line-height: 1.08; }
+  .meta { color: var(--ink-soft); font-size: 0.95rem; }
+
+  .prose { font: 400 1.2rem/1.72 var(--serif); }
+  .prose :global(> * + *) { margin-top: 1.15em; }
+  .prose :global(h2) { font-size: 1.75rem; line-height: 1.2; margin-top: 2.2em; }
+  .prose :global(h3) { font: 600 1.15rem/1.4 var(--sans); margin-top: 1.8em; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; }
+  .prose :global(li + li) { margin-top: 0.4em; }
+  .prose :global(blockquote) { border-left: 3px solid var(--violet); padding-left: 1.1em; font-style: italic; color: var(--ink); }
+  .prose :global(code) { font-size: 0.85em; background: var(--paper-deep); padding: 0.1em 0.35em; border-radius: 5px; }
+  .prose :global(pre) { background: var(--night); color: var(--night-text); padding: 1rem 1.2rem; border-radius: 12px; overflow-x: auto; font-size: 0.95rem; line-height: 1.55; }
+  .prose :global(pre code) { background: none; padding: 0; }
+  .prose :global(a) { color: var(--violet); text-underline-offset: 0.18em; }
+  .prose :global(strong) { font-weight: 600; }
+  .prose :global(table) { width: 100%; border-collapse: collapse; font: 0.98rem/1.5 var(--sans); }
+  .prose :global(th), .prose :global(td) { text-align: left; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .prose :global(th) { border-bottom: 1.5px solid var(--ink); }
+
+  .cta {
+    margin-top: 3.5rem; padding: 1.5rem; border-radius: 16px; background: var(--night); color: var(--night-text);
+    display: grid; gap: 1rem; align-items: center;
+  }
+  @media (min-width: 40rem) { .cta { grid-template-columns: auto 1fr auto; gap: 1.25rem; } }
+  .cta img { border-radius: 11px; }
+  .cta p { color: var(--night-soft); font-size: 0.98rem; }
+  .cta .cta-title { color: var(--night-text); font-weight: 600; margin-bottom: 0.25rem; }
+  .cta .button.primary { background: var(--glow); justify-self: start; }
+
+  .more { padding-bottom: clamp(4rem, 8vw, 6rem); max-width: 42rem; }
+  .more h2 { font-size: 1.6rem; margin-bottom: 1rem; }
+  .more ul { list-style: none; padding: 0; margin: 0; border-top: 1.5px solid var(--ink); }
+  .more li { display: grid; gap: 0.25rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
+  .more a { font: 500 1.2rem/1.3 var(--serif); text-decoration: none; }
+  .more a:hover { text-decoration: underline; }
+  .more span { color: var(--ink-soft); font-size: 0.98rem; }
+</style>

@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { publishedPosts, topicNames, readingMinutes, formatDate } from '../../lib/blog';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const posts = await publishedPosts();
+const topics = Object.entries(topicNames).filter(([t]) => posts.some((p) => p.data.topic === t));
+---
+<Base title="Blog: Flowlet" description="Practical writing on focus, blocking distractions on a Mac, Pomodoro timers, and the Stoics who figured out attention two thousand years ago.">
+  <Header />
+  <main class="wrap">
+    <header class="head">
+      <h1>The work, and what gets in its way.</h1>
+      <p class="lede">Practical notes on focus, blocking distractions on a Mac, and learning with AI without drifting off.</p>
+    </header>
+
+    {topics.map(([topic, name]) => (
+      <section class="topic" aria-labelledby={`t-${topic}`}>
+        <h2 id={`t-${topic}`}>{name}</h2>
+        <ul>
+          {posts.filter((p) => p.data.topic === topic).map((p) => (
+            <li>
+              <a href={`${base}blog/${p.id}/`}>
+                <span class="title">{p.data.title}</span>
+                <span class="desc">{p.data.description}</span>
+                <span class="meta"><time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>, {readingMinutes(p.body)} min read</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  main { padding-block: clamp(3rem, 8vw, 5.5rem) clamp(4rem, 8vw, 6rem); }
+  .head { max-width: 40rem; margin-bottom: clamp(3rem, 6vw, 4.5rem); }
+  .head .lede { margin-top: 1.25rem; }
+  .topic { display: grid; gap: 1rem; margin-top: 3.5rem; }
+  @media (min-width: 56rem) { .topic { grid-template-columns: 2fr 5fr; gap: 3rem; } }
+  .topic h2 { font-size: 1.6rem; }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); }
+  li { border-bottom: 1px solid var(--line); }
+  li a { display: grid; gap: 0.35rem; padding-block: 1.25rem; text-decoration: none; }
+  .title { font: 500 1.3rem/1.3 var(--serif); }
+  li a:hover .title { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+  .desc { color: var(--ink-soft); }
+  .meta { font-size: 0.9rem; color: var(--ink-soft); }
+</style>
