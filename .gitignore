@@ -4,3 +4,7 @@ build/
 *.xcodeproj
 .swiftpm/
 .vscode/
+
+# Duplicates made by iCloud or other sync tools (e.g. "Base 2.astro")
+* 2
+* 2.*
