@@ -9,6 +9,7 @@ import { topFeatures as features } from '../data/features';
 import { links } from '../config';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const quoteWords = '“It is not that we have a short time to live, but that we waste a lot of it.”'.split(' ');
 
 const faq = [
   { q: 'Is it really free?', a: 'Yes. Flowlet is open source under the MIT license. There is no paid tier, no trial and no account.' },
@@ -63,7 +64,7 @@ const faq = [
           <li><time>9:06</time>Stuck on an error. A quick look at Instagram.</li>
           <li><time>9:41</time>Still scrolling. The error is still waiting in the other tab.</li>
         </ol>
-        <ol class="timeline after" aria-label="The same morning with Flowlet">
+        <ol class="timeline after" data-animate aria-label="The same morning with Flowlet">
           <li><time>9:02</time>Open Claude. A 25-minute session starts on its own.</li>
           <li><time>9:06</time>Type instagram.com. A quote and a countdown come up instead.</li>
           <li><time>9:27</time>Error fixed, session done. Now the break is yours.</li>
@@ -76,17 +77,17 @@ const faq = [
         <header class="center-head"><h2 id="how-title">Three things happen without you.</h2></header>
         <ol class="steps">
           <li>
-            <div class="shot"><span class="pill notch-pill"><img src={`${base}icon.png`} alt="" width="14" height="14" />Focus started <span class="num">25:00</span></span></div>
+            <div class="shot" data-animate><span class="pill notch-pill"><img src={`${base}icon.png`} alt="" width="14" height="14" />Focus started <span class="num">25:00</span></span></div>
             <h3>It starts itself</h3>
             <p>Open Claude, ChatGPT or Gemini, in the app or the browser, and a session begins. Add any other app or site that means work to you.</p>
           </li>
           <li>
-            <div class="shot"><span class="pill blocked-pill">instagram.com is blocked <span class="num">18:42 left</span></span></div>
+            <div class="shot" data-animate><span class="pill blocked-pill">instagram.com is blocked <span class="num">18:42 left</span></span></div>
             <h3>The feeds go quiet</h3>
             <p>Instagram and Facebook are blocked by default; add anything else. Pausing doesn’t unblock them. Only a finished session or an allowed pass does.</p>
           </li>
           <li>
-            <div class="shot"><span class="dialog"><b>Stay in flow?</b><span class="dialog-buttons"><span class="keep">Keep Focusing</span><span class="leave">End Session (12)</span></span></span></div>
+            <div class="shot countdown" data-animate><span class="dialog"><b>Stay in flow?</b><span class="dialog-buttons"><span class="keep">Keep Focusing</span><span class="leave">End Session (<span class="n">15</span>)</span></span></span></div>
             <h3>Leaving costs 15 seconds</h3>
             <p>Quit, skip or reset mid-session and Flowlet asks you to wait, then confirm. Force quit it and it comes straight back, with your session intact.</p>
           </li>
@@ -117,7 +118,7 @@ const faq = [
 
     <section class="proof wrap" aria-labelledby="proof-title">
       <header class="center-head"><h2 id="proof-title">Measured, not promised.</h2></header>
-      <ul class="facts">
+      <ul class="facts" data-animate>
         <li><strong>~1%</strong><span>of one CPU core while a session runs</span></li>
         <li><strong>~24 MB</strong><span>of memory, idle or running</span></li>
         <li><strong>0</strong><span>accounts, servers or analytics</span></li>
@@ -127,8 +128,8 @@ const faq = [
     </section>
 
     <section class="quote" aria-label="Quote">
-      <blockquote class="wrap">
-        <p>“It is not that we have a short time to live, but that we waste a lot of it.”</p>
+      <blockquote class="wrap" data-animate>
+        <p><span class="visually-hidden">“It is not that we have a short time to live, but that we waste a lot of it.”</span><span aria-hidden="true">{quoteWords.map((w, i) => <span class="word" style={`--i: ${i}`}>{w} </span>)}</span></p>
         <footer>Seneca, On the Shortness of Life</footer>
       </blockquote>
     </section>
@@ -282,4 +283,56 @@ cd flowlet && ./scripts/install.sh</code></pre>
   details[open] summary::after { content: '−'; }
   details p { padding-bottom: 1.25rem; color: var(--ink-soft); max-width: var(--measure); }
 
+
+  /* ---------- Motion: one idea per section, all triggered on scroll (see Base.astro) ---------- */
+
+  /* The "with Flowlet" morning plays out line by line */
+  .timeline.after li { opacity: 0; translate: 0 10px; transition: opacity 0.5s ease, translate 0.5s ease; }
+  .timeline.after.in li { opacity: 1; translate: 0 0; }
+  .timeline.after.in li:nth-child(2) { transition-delay: 0.45s; }
+  .timeline.after.in li:nth-child(3) { transition-delay: 0.9s; }
+
+  /* Step 1: the notch grows into "Focus started" */
+  .notch-pill { clip-path: inset(0 38% 0 38% round 999px); transition: clip-path 0.8s cubic-bezier(.2,.85,.25,1) 0.2s; }
+  .shot.in .notch-pill { clip-path: inset(0 0 0 0 round 999px); }
+  /* Step 2: the block lands */
+  .blocked-pill { opacity: 0; translate: 0 -24px; scale: 0.96; transition: opacity 0.4s ease 0.2s, translate 0.6s cubic-bezier(.3,1.5,.5,1) 0.2s, scale 0.6s ease 0.2s; }
+  .shot.in .blocked-pill { opacity: 1; translate: 0 0; scale: 1; }
+  /* Step 3: the 15-second wait counts down (script below), then the button wakes up */
+  .leave { transition: background-color 0.3s, color 0.3s; }
+  .countdown.done .leave { background: #ffffff26; color: var(--night-text); }
+
+  /* Measured facts rise in, one after another */
+  .facts li { opacity: 0; translate: 0 14px; transition: opacity 0.5s ease, translate 0.5s ease; }
+  .facts.in li { opacity: 1; translate: 0 0; }
+  .facts.in li:nth-child(2) { transition-delay: 0.12s; }
+  .facts.in li:nth-child(3) { transition-delay: 0.24s; }
+  .facts.in li:nth-child(4) { transition-delay: 0.36s; }
+
+  /* Seneca, word by word */
+  .word { display: inline-block; white-space: pre; opacity: 0.12; transition: opacity 0.6s ease; transition-delay: calc(var(--i) * 70ms); }
+  blockquote.in .word { opacity: 1; }
+  .quote footer { opacity: 0; transition: opacity 0.6s ease 1.4s; }
+  blockquote.in footer { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .timeline.after li, .notch-pill, .blocked-pill, .facts li, .word, .quote footer { transition: none !important; }
+  }
 </style>
+
+<script>
+  // Step 3 shot: count the 15-second wait down once it scrolls into view.
+  document.querySelectorAll<HTMLElement>('.shot.countdown').forEach((shot) => {
+    const n = shot.querySelector<HTMLElement>('.n');
+    if (!n) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    shot.addEventListener('reveal', () => {
+      if (reduce) { n.textContent = '12'; return; }
+      let left = 15;
+      const t = window.setInterval(() => {
+        left -= 1; n.textContent = String(left);
+        if (left === 0) { window.clearInterval(t); shot.classList.add('done'); n.parentElement!.textContent = 'End Session'; }
+      }, 1000);
+    }, { once: true });
+  });
+</script>

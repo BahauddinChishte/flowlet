@@ -42,6 +42,14 @@ Open `Package.swift` in Xcode if you prefer an IDE. The app has no Dock icon: lo
 
 ## Roadmap
 
-Launch at login, metronome, session history views, iOS and Windows companions.
+Signed and notarized releases, auto-updates, more blog posts (see `website/content-plan.md`), and a cross-platform version for Windows and Linux.
+
+## Contribute
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up; it takes a few minutes.
+
+## Support the project
+
+Flowlet is free and always will be. If it saves you a few lost mornings and you'd like to help keep it going, use the **Sponsor** button on this repository. Donations go toward an Apple Developer account, so future releases can be signed and open without a security warning.
 
 MIT licensed.

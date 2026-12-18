@@ -8,10 +8,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const icon = `${base}icon.png`;
 const total = 6;
 const n = Number(slide);
-const dark = slide !== 'og' && n >= 3;
+const launch = slide === 'launch' || slide === 'story';
+const dark = launch || (slide !== 'og' && n >= 3);
 const where = links.source.replace(/^https?:\/\//, '');
 ---
-<div class:list={['poster', slide === 'og' ? 'og' : 'slide', { dark }]} data-slide={slide}>
+<div class:list={['poster', slide === 'og' ? 'og' : slide === 'story' ? 'story' : 'slide', { dark, launch }]} data-slide={slide}>
   {slide === '1' && (
     <div class="body">
       <h1 class="hook">You opened Claude to learn.<br />You ended up on Instagram.</h1>
@@ -73,6 +74,30 @@ const where = links.source.replace(/^https?:\/\//, '');
     </div>
   )}
 
+  {launch && (
+    <div class="body launch-body">
+      <p class="eyebrow-line"><img src={icon} alt="" />Flowlet for Mac is here</p>
+      <h1 class="launch-head">Your focus timer<br />now starts itself.</h1>
+      <div class="collage" aria-hidden="true">
+        <span class="notch c-notch"><img src={icon} alt="" />Focus started<b>25:00</b></span>
+        <div class="card c-card">
+          <p class="c-title">instagram.com is blocked</p>
+          <p class="c-time">18:42 <small>left</small></p>
+          <div class="c-track"><i></i></div>
+          <p class="c-quote">“While we are postponing, life speeds by.”<small>Seneca</small></p>
+        </div>
+        <span class="capsule c-capsule"><i class="cap-fill"></i><span class="cap-ic"><img src={icon} alt="" /></span><b>18:42</b><span>Coding</span></span>
+      </div>
+      <ul class="points">
+        <li>Starts when you open Claude, ChatGPT or Gemini</li>
+        <li>Blocks the feeds until the session ends</li>
+        <li>Quitting takes 15 seconds</li>
+        <li>Free and open source, no account</li>
+      </ul>
+      <span class="get">{where}</span>
+    </div>
+  )}
+
   {slide === 'og' && (
     <div class="og-body">
       <div>
@@ -84,7 +109,7 @@ const where = links.source.replace(/^https?:\/\//, '');
     </div>
   )}
 
-  {slide !== 'og' && (
+  {!launch && slide !== 'og' && (
     <footer class="foot">
       <span class="brand"><img src={icon} alt="" />Flowlet</span>
       <span>{n} / {total}</span>
@@ -152,4 +177,43 @@ const where = links.source.replace(/^https?:\/\//, '');
   .og-sub { font-size: 26px; color: var(--ink-soft); margin-top: 24px; max-width: 30ch; line-height: 1.4; }
   .og-notch { font-size: 28px; padding: 18px 28px; }
   .og-notch img { width: 34px; height: 34px; }
+
+  /* Launch poster (feed 1080×1350) and story (1080×1920) */
+  .story { width: 1080px; height: 1920px; padding: 140px 96px 120px; display: flex; flex-direction: column; }
+  .launch { background: radial-gradient(80% 50% at 50% 0%, #4a3aa8 0%, transparent 70%), radial-gradient(60% 40% at 100% 100%, #1d6b73 0%, transparent 70%), var(--night); }
+  .launch-body { justify-content: space-between; gap: 22px; }
+  .slide.launch .launch-head { font-size: 88px; }
+  .slide.launch .c-quote { font-size: 28px; margin-top: 22px; padding-top: 20px; }
+  .slide.launch .c-time { margin-top: 8px; }
+  .slide.launch .points { font-size: 32px; gap: 12px; }
+  .launch .notch { white-space: nowrap; width: max-content; }
+  .launch .get { font-size: 30px; }
+  .eyebrow-line { display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 600; color: #cfc6ff; }
+  .eyebrow-line img { width: 52px; height: 52px; border-radius: 12px; }
+  .launch-head { font-size: 104px; line-height: 1.02; }
+  .story .launch-head { font-size: 120px; }
+  .collage { position: relative; height: 500px; flex: none; }
+  .story .collage { height: 820px; }
+  .c-notch { position: absolute; top: 0; left: 50%; translate: -50% 0; border-radius: 0 0 36px 36px; padding: 22px 40px; }
+  .c-card { position: absolute; left: 0; top: 84px; width: 600px; padding: 30px 40px; }
+  .c-card .c-time { font-size: 56px; }
+  .c-notch { left: 300px !important; }
+  .story .c-card { top: 170px; left: 50%; translate: -50% 0; width: 760px; }
+  .story .c-card .c-time { font-size: 80px; }
+  .story .c-notch { left: 50% !important; }
+  .c-capsule {
+    position: absolute; right: 0; bottom: 10px; display: inline-flex; align-items: center; gap: 18px; overflow: hidden;
+    padding: 18px 34px 18px 18px; border-radius: 999px; background: #14131f; box-shadow: inset 0 0 0 2px #ffffff24, 0 30px 60px -20px #000;
+    font: 600 40px ui-rounded, var(--sans); color: #fff;
+  }
+  .story .c-capsule { right: 40px; }
+  .c-capsule > span:last-child { font-weight: 500; color: #ffffff8c; }
+  .cap-fill { position: absolute; inset: 0 auto 0 0; width: 40%; background: #7c6cf66b; }
+  .cap-ic { position: relative; width: 60px; height: 60px; border-radius: 50%; background: #7c6cf629; display: grid; place-items: center; }
+  .cap-ic img { width: 36px; height: 36px; border-radius: 8px; }
+  .c-capsule b, .c-capsule > span:last-child { position: relative; }
+  .points { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; font-size: 36px; color: var(--night-text); }
+  .points li { display: flex; gap: 20px; align-items: baseline; }
+  .points li::before { content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--glow); translate: 0 -4px; }
+  .launch .get { align-self: flex-start; }
 </style>

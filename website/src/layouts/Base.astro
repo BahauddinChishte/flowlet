@@ -32,5 +32,18 @@ const ogImage = new URL(`${base}og.png`, Astro.site).href;
   </head>
   <body>
     <slot />
+    <script>
+      // Elements marked data-animate get .in once they scroll into view (immediately with Reduce Motion).
+      const els = document.querySelectorAll<HTMLElement>('[data-animate]');
+      const reveal = (el: HTMLElement) => { el.classList.add('in'); el.dispatchEvent(new CustomEvent('reveal')); };
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        els.forEach(reveal);
+      } else {
+        const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+          if (e.isIntersecting) { reveal(e.target as HTMLElement); io.unobserve(e.target); }
+        }), { threshold: 0.35, rootMargin: '0px 0px -8% 0px' });
+        els.forEach((el) => io.observe(el));
+      }
+    </script>
   </body>
 </html>
