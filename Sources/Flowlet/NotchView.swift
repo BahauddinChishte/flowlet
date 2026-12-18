@@ -279,7 +279,7 @@ struct NotchView: View {
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden)
             .fixedSize()
-            if settings.blocker.enabled, engine.phase == .focus, engine.state == .running,
+            if settings.blocker.enabled, engine.phase == .focus, engine.state != .idle,
                !blocker.isPassActive, blocker.passesLeft > 0 {
                 Button { blocker.usePass() } label: {
                     Text("Pass · \(blocker.passesLeft)")

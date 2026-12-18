@@ -121,7 +121,7 @@ struct MenuContent: View {
         }
         Button("Skip to next") { engine.skip() }
         Button("Reset") { engine.reset() }
-        if settings.blocker.enabled && status.phase == .focus && status.state == .running {
+        if settings.blocker.enabled && status.phase == .focus && status.state != .idle {
             Divider()
             if blocker.isPassActive, let until = blocker.passUntil {
                 Text("Pass active until \(until.formatted(date: .omitted, time: .shortened))")

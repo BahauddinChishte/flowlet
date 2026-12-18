@@ -46,7 +46,7 @@ final class FocusBlocker: ObservableObject {
         pagePath = Self.writeBlockPage()
 
         Publishers.CombineLatest3(engine.$state, engine.$phase, settings.$blocker.map(\.enabled))
-            .map { $0 == .running && $1 == .focus && $2 }
+            .map { $0 != .idle && $1 == .focus && $2 } // paused still blocks: pausing is not an escape hatch
             .removeDuplicates()
             .sink { [weak self] active in active ? self?.startPolling() : self?.stopPolling() }
             .store(in: &bag)
@@ -58,7 +58,7 @@ final class FocusBlocker: ObservableObject {
     var passesLeft: Int { max(0, settings.blocker.passesPerDay - passesUsedToday) }
     var isPassActive: Bool { (passUntil ?? .distantPast) > Date() }
     var isEnforcing: Bool {
-        settings.blocker.enabled && engine.state == .running && engine.phase == .focus && !isPassActive
+        settings.blocker.enabled && engine.state != .idle && engine.phase == .focus && !isPassActive
     }
 
     // MARK: Passes
@@ -108,7 +108,9 @@ final class FocusBlocker: ObservableObject {
         }
         guard !cfg.domains.isEmpty else { return }
 
-        let until = (Date().addingTimeInterval(engine.remaining)).formatted(date: .omitted, time: .shortened)
+        let until = engine.state == .paused
+            ? "after you resume and finish"
+            : "at " + Date().addingTimeInterval(engine.remaining).formatted(date: .omitted, time: .shortened)
         var denied = false
         // Only the browser you're actually looking at can show a blocked page, so skip the (costly)
         // scripting calls entirely while another app is in front.
@@ -195,7 +197,7 @@ final class FocusBlocker: ObservableObject {
     </style></head><body><div class="card"><div class="dot"></div>
     <h1>Stay in flow</h1>
     <p><b id="host">This site</b> is blocked while your focus session runs.</p>
-    <p>Your session ends at <b id="until">soon</b>.</p>
+    <p>Your session ends <b id="until">soon</b>.</p>
     <div id="pass"></div>
     <small>Close this tab to get back to work.</small></div>
     <script>

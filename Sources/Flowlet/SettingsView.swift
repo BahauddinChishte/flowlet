@@ -385,7 +385,7 @@ struct SettingsView: View {
         Form {
             Section {
                 Toggle("Block distracting sites and apps during focus sessions", isOn: $settings.blocker.enabled)
-                Text("Active only while a focus session is running. Breaks and paused time are free.")
+                Text("Active during a focus session, including while it is paused, so pausing is not a way around it. Breaks are free.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Blocked websites") {
