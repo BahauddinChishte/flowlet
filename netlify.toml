@@ -1,0 +1,6 @@
+# Netlify builds only the website. Without a base directory it sees Package.swift
+# at the root and tries to install a Swift toolchain, which fails.
+[build]
+  base = "website"
+  command = "npm run build"
+  publish = "dist"
