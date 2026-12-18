@@ -52,6 +52,8 @@ struct SettingsView: View {
     let model: AppModel
     @State private var newDomain = ""
     @State private var newAutoDomain = ""
+    @State private var newQuote = ""
+    @State private var newAuthor = ""
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError: String?
 
@@ -136,6 +138,10 @@ struct SettingsView: View {
                 .disabled(!settings.soundEnabled)
                 .onChange(of: settings.completionSound) { Chime.play($0) }
                 Toggle("Show a notification", isOn: $settings.notificationsEnabled)
+                HStack {
+                    Toggle("Soft glow around the screen when a focus session ends", isOn: $settings.completionPulse)
+                    Button("Preview") { AppModel.shared.previewCompletion() }
+                }
             }
         }
         .formStyle(.grouped)
@@ -430,6 +436,31 @@ struct SettingsView: View {
                 Stepper("Each pass lasts \(settings.blocker.passMinutes) min", value: $settings.blocker.passMinutes, in: 5...120, step: 5)
                 Text("Passes left today: \(blocker.passesLeft). Use one from the menu bar or the button on the blocked page, e.g. when you need Facebook for study.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Block page") {
+                Toggle("Show a quote on the blocked page", isOn: $settings.quotes.enabled)
+                Toggle("Include built-in quotes (Seneca, Marcus Aurelius, Epictetus, builders)", isOn: $settings.quotes.useBuiltIn)
+                    .disabled(!settings.quotes.enabled)
+                ForEach(settings.quotes.custom) { q in
+                    HStack {
+                        Text("\u{201C}\(q.text)\u{201D}" + (q.author.isEmpty ? "" : " \u{2014} \(q.author)"))
+                            .font(.callout).lineLimit(2)
+                        Spacer()
+                        Button(role: .destructive) { settings.quotes.custom.removeAll { $0.id == q.id } } label: { Image(systemName: "minus.circle") }
+                            .buttonStyle(.borderless)
+                    }
+                }
+                HStack {
+                    TextField("Your own quote or reminder", text: $newQuote)
+                    TextField("Author (optional)", text: $newAuthor).frame(width: 140)
+                    Button("Add") {
+                        let t = newQuote.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !t.isEmpty else { return }
+                        settings.quotes.custom.append(Quote(text: t, author: newAuthor.trimmingCharacters(in: .whitespacesAndNewlines)))
+                        newQuote = ""; newAuthor = ""
+                    }
+                }
+                Button("Preview Block Page") { blocker.preview() }
             }
             Section("Auto-start focus") {
                 Toggle("Open Flowlet when I log in", isOn: Binding(

@@ -189,4 +189,22 @@ final class AutoStartPolicyTests: XCTestCase {
         XCTAssertTrue(AutoStartPolicy.shouldStart(enabled: true, state: .idle, phase: .focus,
                                                   now: until.addingTimeInterval(1), suppressedUntil: until))
     }
+
+    func testQuotePickAvoidsExcluded() {
+        let pool = [Quote(text: "a"), Quote(text: "b"), Quote(text: "c")]
+        for i in 0..<10 {
+            let q = QuoteLibrary.pick(from: pool, avoiding: pool[1], randomIndex: { $0 - 1 - (i % $0) })
+            XCTAssertNotEqual(q?.text, "b")
+        }
+    }
+
+    func testQuotePickEmptyAndSingle() {
+        XCTAssertNil(QuoteLibrary.pick(from: [], avoiding: nil, randomIndex: { _ in 0 }))
+        let one = Quote(text: "only")
+        XCTAssertEqual(QuoteLibrary.pick(from: [one], avoiding: one, randomIndex: { _ in 0 }), one)
+    }
+
+    func testBuiltInQuotesAreAttributed() {
+        XCTAssertTrue(QuoteLibrary.builtIn.allSatisfy { !$0.text.isEmpty && !$0.author.isEmpty })
+    }
 }

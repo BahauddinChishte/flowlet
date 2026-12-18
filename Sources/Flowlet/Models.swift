@@ -139,6 +139,15 @@ extension Color {
     }
 }
 
+/// Quotes shown on the blocked-site page.
+struct QuoteConfig: Codable, Equatable {
+    var enabled = true
+    var useBuiltIn = true
+    var custom: [Quote] = []
+
+    var pool: [Quote] { (useBuiltIn ? QuoteLibrary.builtIn : []) + custom }
+}
+
 /// Opening one of these apps or sites starts a focus session on its own (opt-in).
 struct AutoStartConfig: Codable, Equatable {
     var enabled = false
@@ -184,6 +193,8 @@ final class SettingsStore: ObservableObject {
     @Published var completionSound: CompletionSound { didSet { defaults.set(completionSound.rawValue, forKey: "completionSound") } }
     @Published var autoStart: AutoStartConfig { didSet { save(autoStart, "autoStart") } }
     @Published var blocker: BlockerConfig { didSet { save(blocker, "blocker") } }
+    @Published var quotes: QuoteConfig { didSet { save(quotes, "quotes") } }
+    @Published var completionPulse: Bool { didSet { defaults.set(completionPulse, forKey: "completionPulse") } }
     @Published var showMenuBarTime: Bool { didSet { defaults.set(showMenuBarTime, forKey: "showMenuBarTime") } }
     @Published var notchMode: Bool { didSet { defaults.set(notchMode, forKey: "notchMode") } }
     @Published var blockVisible: Bool { didSet { defaults.set(blockVisible, forKey: "blockVisible") } }
@@ -204,6 +215,8 @@ final class SettingsStore: ObservableObject {
         completionSound = CompletionSound(rawValue: defaults.string(forKey: "completionSound") ?? "") ?? .glass
         autoStart = Self.load("autoStart") ?? AutoStartConfig()
         blocker = Self.load("blocker") ?? BlockerConfig()
+        quotes = Self.load("quotes") ?? QuoteConfig()
+        completionPulse = defaults.object(forKey: "completionPulse") as? Bool ?? true
         showMenuBarTime = defaults.bool(forKey: "showMenuBarTime")
         notchMode = defaults.bool(forKey: "notchMode")
         blockVisible = defaults.object(forKey: "blockVisible") as? Bool ?? true

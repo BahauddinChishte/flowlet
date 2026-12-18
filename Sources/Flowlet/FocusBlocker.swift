@@ -86,6 +86,57 @@ final class FocusBlocker: ObservableObject {
         usePass()
     }
 
+    private var lastQuote: Quote?
+
+    private static func encode(_ v: String) -> String {
+        let ok = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        return v.utf8.map { byte in
+            let ch = Character(UnicodeScalar(byte))
+            return byte < 128 && ok.contains(ch) ? String(ch) : String(format: "%%%02X", byte)
+        }.joined()
+    }
+
+    /// Everything the page needs travels in the URL hash; nothing is sent anywhere.
+    private func pageURL(host: String, preview: Bool = false) -> String {
+        var q: [(String, String)] = [("host", host), ("left", String(passesLeft)), ("min", String(settings.blocker.passMinutes))]
+        if preview {
+            q.append(("end", String(Int(Date().timeIntervalSince1970) + 25 * 60)))
+            q.append(("total", String(25 * 60)))
+            q.append(("name", "Focus"))
+        } else {
+            q.append(("total", String(Int(engine.config.duration(for: .focus)))))
+            q.append(("name", settings.activePreset.name))
+            if engine.state == .paused { q.append(("rem", String(Int(engine.remaining)))) }
+            else { q.append(("end", String(Int(Date().timeIntervalSince1970 + engine.remaining)))) }
+        }
+        let qc = settings.quotes
+        if qc.enabled, let quote = QuoteLibrary.pick(from: qc.pool, avoiding: lastQuote, randomIndex: { Int.random(in: 0..<$0) }) {
+            lastQuote = quote
+            q.append(("q", quote.text)); q.append(("by", quote.author))
+        }
+        let hash = q.map { "\($0.0)=\(Self.encode($0.1))" }.joined(separator: "&")
+        return URL(fileURLWithPath: pagePath).absoluteString + "#" + hash
+    }
+
+    /// Opens the block page in the default browser with sample data.
+    func preview() {
+        NSWorkspace.shared.open(URL(string: pageURL(host: "instagram.com", preview: true))!)
+    }
+
+    /// `flowlet://close` from the block page: closes the tab only if it is still our page.
+    func closeBlockedTab() {
+        guard let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+              let b = Self.browsers.first(where: { $0.id == front }) else { return }
+        let (url, _) = Self.run(Self.frontURLScript(b))
+        guard let url, url.contains("/Flowlet/blocked.html") else { return }
+        let name = b.safari ? "current tab" : "active tab"
+        _ = Self.run("""
+        with timeout of 2 seconds
+        tell application id "\(b.id)" to close \(name) of front window
+        end timeout
+        """)
+    }
+
     // MARK: Polling
 
     private func startPolling() {
@@ -108,9 +159,6 @@ final class FocusBlocker: ObservableObject {
         }
         guard !cfg.domains.isEmpty else { return }
 
-        let until = engine.state == .paused
-            ? "after you resume and finish"
-            : "at " + Date().addingTimeInterval(engine.remaining).formatted(date: .omitted, time: .shortened)
         var denied = false
         // Only the browser you're actually looking at can show a blocked page, so skip the (costly)
         // scripting calls entirely while another app is in front.
@@ -120,10 +168,7 @@ final class FocusBlocker: ObservableObject {
             if errno == -1743 { denied = true; continue }
             guard let url, !url.isEmpty,
                   let host = DomainMatcher.blockedDomain(forURL: url, in: cfg.domains) else { continue }
-            var c = URLComponents()
-            c.queryItems = [.init(name: "host", value: host), .init(name: "left", value: String(passesLeft)),
-                            .init(name: "until", value: until), .init(name: "min", value: String(cfg.passMinutes))]
-            let page = URL(fileURLWithPath: pagePath).absoluteString + "#" + (c.percentEncodedQuery ?? "")
+            let page = pageURL(host: host)
             _ = Self.run(Self.setURLScript(b, page))
             lastBlock = (b.id, url, Date())
         }
@@ -182,32 +227,55 @@ final class FocusBlocker: ObservableObject {
         return path.path
     }
 
-    private static let blockPageHTML = """
-    <!doctype html><html><head><meta charset="utf-8"><title>Stay in flow</title>
+    private static let blockPageHTML = #"""
+    <!doctype html><html><head><meta charset="utf-8"><title>Back to work</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <style>
     :root{color-scheme:dark}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px -apple-system,BlinkMacSystemFont,sans-serif;
-      background:radial-gradient(1200px 600px at 50% -10%,#2a2460,#0d0c1f);color:#eceaff}
-    .card{max-width:440px;padding:40px;text-align:center}
-    .dot{width:64px;height:64px;border-radius:50%;margin:0 auto 24px;border:6px solid #7c6cf6;box-shadow:0 0 24px #7c6cf6aa}
-    h1{font-size:28px;margin:0 0 8px}p{color:#b9b4e6;line-height:1.5;margin:8px 0}
-    a.btn{display:inline-block;margin-top:20px;padding:12px 20px;border-radius:12px;background:#7c6cf6;color:#fff;text-decoration:none;font-weight:600}
-    small{display:block;margin-top:16px;color:#8d88bf}
-    </style></head><body><div class="card"><div class="dot"></div>
-    <h1>Stay in flow</h1>
-    <p><b id="host">This site</b> is blocked while your focus session runs.</p>
-    <p>Your session ends <b id="until">soon</b>.</p>
-    <div id="pass"></div>
-    <small>Close this tab to get back to work.</small></div>
-    <script>
-    const p=new URLSearchParams(location.hash.slice(1));
-    document.getElementById('host').textContent=p.get('host')||'This site';
-    document.getElementById('until').textContent=p.get('until')||'soon';
-    const left=parseInt(p.get('left')||'0',10),min=p.get('min')||'15';
-    document.getElementById('pass').innerHTML=left>0
-      ?'<a class="btn" href="flowlet://pass">Use an allowed pass ('+left+' left today) &middot; '+min+' min</a>'
-      :'<p>No allowed passes left today.</p>';
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+      background:radial-gradient(1100px 560px at 50% -15%,#26215a,#0d0c1f 70%);color:#eceaff}
+    main{width:min(560px,92vw);padding:24px;text-align:center}
+    .chip{display:inline-block;padding:5px 12px;border-radius:999px;background:#ffffff12;color:#b9b4e6;font-size:13px;letter-spacing:.02em}
+    blockquote{margin:36px 0 10px;font:600 28px/1.3 ui-serif,"New York",Georgia,serif;letter-spacing:-.01em}
+    cite{display:block;font-style:normal;color:#8d88bf;font-size:14px;margin-bottom:40px}
+    .time{font:600 44px ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+    .sub{color:#8d88bf;font-size:13px;margin-top:2px}
+    .bar{height:4px;border-radius:2px;background:#ffffff14;margin:22px auto 0;max-width:320px;overflow:hidden}
+    .bar i{display:block;height:100%;width:0;background:#7c6cf6;transition:width 1s linear}
+    .btn{display:inline-block;margin-top:34px;padding:13px 26px;border-radius:12px;background:#7c6cf6;color:#fff;
+      text-decoration:none;font-weight:600;border:0;font-size:16px;cursor:pointer}
+    .btn:hover{background:#8b7dff}
+    .pass{margin-top:22px;font-size:13px;color:#8d88bf}
+    .pass a{color:#b9b4e6}.pass a.off{pointer-events:none;color:#6c679a;text-decoration:none}
+    </style></head><body><main>
+    <span class="chip" id="host"></span>
+    <blockquote id="q">Stay with the work.</blockquote><cite id="by"></cite>
+    <div class="time" id="time">--:--</div><div class="sub" id="sub"></div>
+    <div class="bar"><i id="fill"></i></div>
+    <a class="btn" href="flowlet://close">Back to work</a>
+    <div class="pass" id="pass"></div>
+    </main><script>
+    const p={};location.hash.slice(1).split('&').forEach(kv=>{const i=kv.indexOf('=');if(i>0)p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
+    const $=id=>document.getElementById(id);
+    $('host').textContent=(p.host||'This site')+' is blocked';
+    if(p.q){$('q').textContent='\u201C'+p.q+'\u201D';$('by').textContent=p.by?'\u2014 '+p.by:''}else{$('q').style.display='none'}
+    const total=parseInt(p.total||'0',10),name=p.name||'Focus';
+    const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+    function tick(){
+      let rem,paused=p.rem!==undefined;
+      rem=paused?parseInt(p.rem,10):(parseInt(p.end,10)-Date.now()/1000);
+      if(!paused&&rem<=0){$('time').textContent='Done';$('sub').textContent='Session complete \u2014 you can go back.';$('fill').style.width='100%';return}
+      $('time').textContent=fmt(rem);
+      $('sub').textContent=name+(paused?' \u00B7 paused':' \u00B7 remaining');
+      if(total>0)$('fill').style.width=Math.min(100,Math.max(0,100*(1-rem/total)))+'%';
+    }
+    tick();if(p.rem===undefined)setInterval(tick,1000);
+    const left=parseInt(p.left||'0',10),min=p.min||'15',el=$('pass');
+    if(left>0){
+      el.innerHTML='Need it for real? <a id="pl" class="off" href="flowlet://pass"></a>';
+      let n=6;const a=$('pl');const upd=()=>{if(n>0){a.textContent='Use a pass in '+n+'s';n--;setTimeout(upd,1000)}else{a.classList.remove('off');a.textContent='Use a pass ('+left+' left today) \u00B7 '+min+' min'}};upd();
+    }else{el.textContent='No passes left today.'}
     </script></body></html>
-    """
+    """#
 }

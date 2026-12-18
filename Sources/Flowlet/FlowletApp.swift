@@ -48,8 +48,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// `flowlet://pass` from the blocked-site page.
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard urls.contains(where: { $0.scheme == "flowlet" && $0.host == "pass" }) else { return }
-        Task { @MainActor in AppModel.shared.blocker.handlePassLink() }
+        for url in urls where url.scheme == "flowlet" {
+            switch url.host {
+            case "pass": Task { @MainActor in AppModel.shared.blocker.handlePassLink() }
+            case "close": Task { @MainActor in AppModel.shared.blocker.closeBlockedTab() }
+            default: break
+            }
+        }
     }
 
     /// Double-clicking the app (or Spotlight) while it's already running brings the block back.

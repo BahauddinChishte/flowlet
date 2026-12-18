@@ -17,6 +17,7 @@ final class AppModel {
     let nav = SettingsNav()
     private var panel: BlockPanelController?
     private var notch: NotchController?
+    private let completion = CompletionOverlay()
     private var autoStarter: AutoStarter?
     private var settingsWindow: NSWindow?
     private let ambient = AmbientEngine()
@@ -97,6 +98,14 @@ final class AppModel {
     private var bag = Set<AnyCancellable>()
 
     /// Plays the chosen background sound for a few seconds so it can be auditioned in Settings.
+    private func showCompletion(minutes: Int? = nil) {
+        let m = minutes ?? Int(engine.config.duration(for: .focus) / 60)
+        completion.show(title: "\(settings.activePreset.name) complete \u{00B7} \(m) min",
+                        tint: Color(hex: settings.effectiveAppearance.focusColorHex))
+    }
+
+    func previewCompletion() { showCompletion(minutes: Int(engine.config.duration(for: .focus) / 60)) }
+
     func previewAmbient() {
         previewing = true
         ambient.play(settings.ambient, volume: settings.ambientVolume)
@@ -152,6 +161,7 @@ final class AppModel {
             stats.addFocusSession(seconds: engine.config.duration(for: .focus), label: settings.activePreset.name)
         }
         notch?.celebrate()
+        if finished == .focus && settings.completionPulse { showCompletion() }
         if settings.soundEnabled { Chime.play(finished == .focus ? settings.completionSound : .hero) }
         if settings.notificationsEnabled {
             Notifier.post(title: finished == .focus ? "\(settings.activePreset.name) session complete" : "Break is over",
