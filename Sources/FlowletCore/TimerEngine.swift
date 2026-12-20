@@ -126,10 +126,14 @@ public final class TimerEngine: ObservableObject {
         reset()
     }
 
-    /// Jump to the next phase without counting it as completed.
+    /// Jump to the next phase without counting it as completed. The timer keeps its state:
+    /// skipping while running starts the next phase, skipping while paused leaves it paused at
+    /// full length. Dropping to idle here used to hide the notch mid-click, which looked like a quit.
     public func skip() {
+        let was = state
         let next = nextPhase(afterFinishing: phase, countingFocus: false)
-        enter(next, autoStart: false)
+        enter(next, autoStart: was == .running)
+        if was == .paused { state = .paused }
     }
 
     // MARK: Relaunch

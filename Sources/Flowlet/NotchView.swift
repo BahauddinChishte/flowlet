@@ -160,7 +160,9 @@ struct NotchView: View {
                 .stroke(tint, lineWidth: model.celebrating ? 2.5 : 1)
                 .opacity(model.celebrating ? 0.9 : (expanded ? 0 : 0.35))
         )
-        .animation(.spring(response: 0.5, dampingFraction: 0.74), value: expanded)
+        // Opens with a little bounce, closes quicker and without one.
+        .animation(expanded ? .spring(response: 0.45, dampingFraction: 0.74)
+                            : .spring(response: 0.36, dampingFraction: 0.9), value: expanded)
         .animation(.easeInOut(duration: 0.4), value: model.celebrating)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)

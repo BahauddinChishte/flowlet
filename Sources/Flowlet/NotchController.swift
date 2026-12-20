@@ -28,6 +28,7 @@ final class NotchController {
     private var screen: NSScreen = NSScreen.main ?? NSScreen.screens[0]
     private var bag = Set<AnyCancellable>()
     private var collapseWork: DispatchWorkItem?
+    private var hoverPoll: Timer?
     private var shrinkWork: DispatchWorkItem?
     private var celebrateWork: DispatchWorkItem?
     private var shown = false
@@ -63,6 +64,11 @@ final class NotchController {
             .sink { [weak self] show in self?.setShown(show) }
             .store(in: &bag)
 
+        // A click can open (pin) the notch without a hover event: keep watching the cursor then too.
+        model.$pinned.filter { $0 }
+            .sink { [weak self] _ in self?.startHoverPoll() }
+            .store(in: &bag)
+
         settings.$appearance.map(\.notchLabel).removeDuplicates().dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.syncFrame(immediate: true) }
@@ -93,11 +99,50 @@ final class NotchController {
         collapseWork?.cancel()
         if inside {
             model.hovering = true
+            startHoverPoll()
         } else {
-            let work = DispatchWorkItem { [weak self] in self?.model.hovering = false }
+            // A short grace so brushing the edge doesn't flicker it shut.
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, !self.mouseInside else { return }
+                self.collapse()
+            }
             collapseWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
         }
+    }
+
+    /// Leaving the notch always closes it, a click-pin included.
+    private func collapse() {
+        collapseWork?.cancel()
+        stopHoverPoll()
+        model.pinned = false
+        model.hovering = false
+    }
+
+    private var mouseInside: Bool { panel.frame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation) }
+
+    /// macOS drops the mouse-exited event when the panel resizes under the cursor or the cursor
+    /// leaves fast right after a click, which left the notch stuck open. While it is open, check
+    /// where the cursor really is a few times a second.
+    private func startHoverPoll() {
+        guard hoverPoll == nil else { return }
+        let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkHover() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        hoverPoll = timer
+    }
+
+    private func stopHoverPoll() {
+        hoverPoll?.invalidate()
+        hoverPoll = nil
+    }
+
+    private func checkHover() {
+        guard model.hovering || model.pinned else { stopHoverPoll(); return }
+        // A menu opened from the notch (sound picker, right-click) is still in use.
+        if RunLoop.current.currentMode == .eventTracking { return }
+        if !mouseInside { collapse() }
     }
 
     // MARK: Placement
@@ -128,7 +173,7 @@ final class NotchController {
                 self.panel.setFrame(self.frame(expanded: false), display: true)
             }
             shrinkWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
         }
     }
 
@@ -141,8 +186,7 @@ final class NotchController {
             panel.alphaValue = 1
             panel.orderFrontRegardless()
         } else {
-            model.pinned = false
-            model.hovering = false
+            collapse()
             panel.orderOut(nil)
             host?.rootView = AnyView(EmptyView()) // hidden notch shouldn't keep re-rendering
         }

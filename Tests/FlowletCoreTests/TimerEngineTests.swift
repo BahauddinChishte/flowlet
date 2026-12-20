@@ -82,9 +82,40 @@ final class TimerEngineTests: XCTestCase {
         e.start()
         e.skip()
         XCTAssertEqual(e.phase, .shortBreak)
-        XCTAssertEqual(e.state, .idle)
         XCTAssertEqual(e.completedFocusSessions, 0)
         XCTAssertFalse(fired)
+    }
+
+    func testSkipWhileRunningStartsNextPhase() {
+        let e = makeEngine()
+        e.start()
+        advance(60, e)
+        e.skip()
+        XCTAssertEqual(e.phase, .shortBreak)
+        XCTAssertEqual(e.state, .running)
+        XCTAssertEqual(e.remaining, 5 * 60)
+        advance(5 * 60, e)
+        XCTAssertEqual(e.phase, .focus) // the skipped-to break really runs and finishes
+    }
+
+    func testSkipWhilePausedStaysPaused() {
+        let e = makeEngine()
+        e.start()
+        advance(60, e)
+        e.pause()
+        e.skip()
+        XCTAssertEqual(e.phase, .shortBreak)
+        XCTAssertEqual(e.state, .paused)
+        XCTAssertEqual(e.remaining, 5 * 60)
+        e.start()
+        XCTAssertEqual(e.state, .running)
+    }
+
+    func testSkipWhileIdleStaysIdle() {
+        let e = makeEngine()
+        e.skip()
+        XCTAssertEqual(e.phase, .shortBreak)
+        XCTAssertEqual(e.state, .idle)
     }
 
     func testResetRestoresFullDuration() {
