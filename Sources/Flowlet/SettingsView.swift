@@ -168,12 +168,26 @@ struct SettingsView: View {
             }
             Section("Notch") {
                 Toggle("Show timer in the notch", isOn: $settings.notchMode)
+                Picker("When collapsed", selection: $settings.appearance.notchStyle) {
+                    ForEach(NotchStyle.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .disabled(!settings.notchMode)
                 Picker("Left side shows", selection: $settings.appearance.notchLabel) {
                     ForEach(NotchLabel.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .disabled(!settings.notchMode)
-                Text("A compact timer that lives in the notch. Hover to expand it into a wave view with controls. On Macs without a notch it appears as a small pill at the top centre. Works alongside the floating block.")
+                .disabled(!settings.notchMode || settings.appearance.notchStyle != .full)
+                Toggle("Show time under the notch", isOn: $settings.appearance.notchShowsTime)
+                    .disabled(!settings.notchMode || settings.appearance.notchStyle != .minimal)
+                Picker("Pill progress", selection: $settings.appearance.pillProgress) {
+                    ForEach(ProgressStyle.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .disabled(!settings.notchMode || settings.appearance.notchStyle != .pill)
+                Toggle("Hide when no session is running", isOn: $settings.appearance.autoHideWhenIdle)
+                    .disabled(!settings.notchMode)
+                Text("Full shows the time and an icon beside the notch. Minimal only traces your progress around the notch's edge, so it covers no menu bar icons, and can show the time in a small pill below it. Time pill leaves the notch bare and shows just that pill, with progress as its border or as the pill filling up. Clicks pass straight through the pill. Hover either one to open the full timer with controls. On Macs without a notch it appears as a small pill at the top centre.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Block") {

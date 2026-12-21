@@ -2,7 +2,7 @@
 # Builds Flowlet.app (universal, ad-hoc signed) into ./build
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-0.1.1}"
+VERSION="${VERSION:-0.1.2}"
 swift build -c release --arch arm64 --arch x86_64
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Flowlet"
 # Assemble + sign outside synced folders (iCloud adds metadata that breaks codesign).

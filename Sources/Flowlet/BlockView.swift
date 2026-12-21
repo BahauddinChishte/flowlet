@@ -62,6 +62,7 @@ struct BlockView: View {
             Divider()
             Button("Settings…", action: actions.openSettings)
             Button("Hide Block", action: actions.hide)
+            Button("Switch to Notch Timer") { settings.notchMode = true }
             Divider()
             Button("Quit Flowlet") { NSApp.terminate(nil) }
         }
@@ -221,7 +222,7 @@ struct BlockView: View {
         }
     }
 
-    /// The ⋯ menu: skip, reset, settings, hide, quit.
+    /// The ⋯ menu: skip, reset, settings, hide, switch to the notch, quit.
     private func moreMenu(size: CGFloat = 26) -> some View {
         Menu {
             Button("Skip to \(engine.phase == .focus ? "Break" : "Focus")", action: actions.skip)
@@ -229,6 +230,7 @@ struct BlockView: View {
             Divider()
             Button("Settings…", action: actions.openSettings)
             Button("Hide Block", action: actions.hide)
+            Button("Switch to Notch Timer") { settings.notchMode = true }
             Divider()
             Button("Quit Flowlet") { NSApp.terminate(nil) }
         } label: {

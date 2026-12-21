@@ -12,6 +12,17 @@ enum NotchLabel: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// How the notch looks when it isn't hovered. Hovering always opens the full panel.
+enum NotchStyle: String, Codable, CaseIterable, Identifiable {
+    /// Icon (or session name) and the time on wings beside the notch.
+    case full = "Full"
+    /// Only a thin progress line traced around the notch's edge.
+    case minimal = "Minimal"
+    /// Nothing around the notch: a small time pill below it, its border filling with progress.
+    case pill = "Time pill"
+    var id: String { rawValue }
+}
+
 enum ProgressStyle: String, Codable, CaseIterable, Identifiable {
     case fill = "Fill", border = "Border"
     var id: String { rawValue }
@@ -46,6 +57,12 @@ struct Appearance: Codable, Equatable {
     var backgroundHex = "#14131F"
     /// What the notch shows on its left side.
     var notchLabel: NotchLabel = .icon
+    /// What the notch shows while collapsed.
+    var notchStyle: NotchStyle = .full
+    /// Minimal style: a small time pill hanging just below the notch.
+    var notchShowsTime = false
+    /// Time-pill style: progress as a border around the pill, or as the pill filling up.
+    var pillProgress: ProgressStyle = .border
 
     init() {}
 
@@ -72,6 +89,9 @@ struct Appearance: Codable, Equatable {
         useGlass = try c.decodeIfPresent(Bool.self, forKey: .useGlass) ?? d.useGlass
         backgroundHex = try c.decodeIfPresent(String.self, forKey: .backgroundHex) ?? d.backgroundHex
         notchLabel = try c.decodeIfPresent(NotchLabel.self, forKey: .notchLabel) ?? d.notchLabel
+        notchStyle = try c.decodeIfPresent(NotchStyle.self, forKey: .notchStyle) ?? d.notchStyle
+        notchShowsTime = try c.decodeIfPresent(Bool.self, forKey: .notchShowsTime) ?? d.notchShowsTime
+        pillProgress = try c.decodeIfPresent(ProgressStyle.self, forKey: .pillProgress) ?? d.pillProgress
     }
 }
 
